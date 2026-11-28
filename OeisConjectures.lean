@@ -1,0 +1,7 @@
+import OeisConjectures.A227781
+import OeisConjectures.A008578
+import OeisConjectures.A087412
+import OeisConjectures.A087726
+import OeisConjectures.A216971
+import OeisConjectures.A087726PrimePow
+import OeisConjectures.CubeSums
