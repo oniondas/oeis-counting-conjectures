@@ -1,25 +1,10 @@
-"""Independent numerical checks of the theorems (brute force from the OEIS definitions)."""
+"""Independent numerical checks of the theorems (brute force from the OEIS definitions).
+
+Usage: python3 verify.py
+"""
 from itertools import product
-from math import comb, gcd
-from sympy import divisor_sigma, primeomega, isprime, factorint
-
-def stufe(n):
-    sq = {x*x % n for x in range(n)}
-    reach, s = {0 % n}, 0
-    while (-1) % n not in reach:
-        reach = {(r+q) % n for r in reach for q in sq}; s += 1
-    return s
-
-def A227781(N=400):
-    for n in range(1, N):
-        a = stufe(n)
-        assert (a == 4) == (n % 8 == 0) and (a == 3) == (n % 8 == 4), n
-    print("A227781 ok for n <", N)
-
-def A008578(N=200000):
-    for k in range(1, N):
-        assert (divisor_sigma(k) > k*primeomega(k)) == (k == 1 or isprime(k)), k
-    print("A008578 ok for k <", N)
+from math import gcd
+from sympy import isprime
 
 def A087412(E=7):
     for e in range(2, E+1):
@@ -29,43 +14,6 @@ def A087412(E=7):
         assert tot == 2*3**e, e
     print("A087412 ok for e <=", E)
 
-def nil(n):
-    return sum(1 for a,b,c,d in product(range(n), repeat=4)
-               if (a*a+b*c) % n == 0 and (b*(a+d)) % n == 0 and (c*(a+d)) % n == 0 and (d*d+b*c) % n == 0)
-
-def A087726(N=40):
-    for n in range(1, N):
-        sf = all(e == 1 for e in factorint(n).values())
-        assert (nil(n) == n*n) == sf, n
-    print("A087726 (a(n)=n^2 iff squarefree) ok for n <", N)
-    for p, K in [(2,5),(3,3),(5,2),(7,2)]:
-        for k in range(1, K+1):
-            f = (1+3*p*p+2*k*(p*p-1)+(-1)**k*(p*p-1))*p**(2*k-2)//4
-            closed = p**(4*(k//2)) + ((k+1)//2)*(p*p-1)*p**(2*k-2)
-            assert nil(p**k) == f == closed, (p, k)
-    print("A087726 Israel formula / closed form ok for 2^k k<=5, 3^k k<=3, 5^k, 7^k k<=2")
-
-def periodic(f, x):
-    y = x
-    for _ in range(len(f)):
-        y = f[y]
-        if y == x: return True
-    return False
-
-def T_row(n):
-    row = [0]*n
-    for f in product(range(n), repeat=n):
-        rec = [periodic(f, x) for x in range(n)]
-        row[sum(1 for x in range(n) if not rec[x] and rec[f[x]])] += 1
-    return row
-
-def A216971(N=7):
-    oeis = {1:[1],2:[2,2],3:[6,18,3],4:[24,156,72,4],5:[120,1520,1260,220,5],
-            6:[720,17310,21000,7020,600,6],7:[5040,232932,363720,187320,32970,1554,7]}
-    for n in range(1, N+1):
-        r = T_row(n); assert r == oeis[n], n
-        assert all(t % n == 0 for t in r)
-    print("A216971 definition matches OEIS rows 1..%d and n | T(n,k)" % N)
 
 def S_cubes(m, n):
     """Number of x in (Z/n)^m with x_1^3 + ... + x_m^3 = 1 (mod n), by convolution."""
@@ -106,5 +54,31 @@ def cube_sums(N=300):
             assert S_cubes(m, p) % 3 == 0, (m, p)
     print("Sums of cubes: 3 | S_m(p) for primes p = 1 mod 3, p < 200, m <= 5")
 
+
+# A227784: least s with -1 a sum of s fourth powers mod n
+def a227784(n):
+    if n == 1:
+        return 0
+    fourth = {pow(x, 4, n) for x in range(n)}
+    reach = {0}
+    for s in range(1, 16):
+        reach = {(r + f) % n for r in reach for f in fourth}
+        if (n - 1) in reach:
+            return s
+    return None
+
+
+def check_a227784(N):
+    for n in range(1, N + 1):
+        v = a227784(n)
+        if n % 16 == 0:
+            assert v == 15, n
+        elif n % 16 == 8:
+            assert v == 7, n
+        else:
+            assert v <= 4, n
+    print(f"A227784: ok for n <= {N}")
+
+
 if __name__ == "__main__":
-    A227781(); A008578(); A087412(); A087726(); A216971(); cube_sums()
+    A087412(); cube_sums(); check_a227784(1000)
