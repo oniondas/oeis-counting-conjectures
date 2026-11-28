@@ -1,0 +1,1150 @@
+\documentclass[12pt,reqno]{article}
+
+\usepackage[usenames]{color}
+\usepackage{amsmath,amssymb,amsthm,amsfonts,amscd}
+\usepackage{mathtools}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage[colorlinks=true,
+linkcolor=webgreen,
+filecolor=webbrown,
+citecolor=webgreen,
+urlcolor=webbrown]{hyperref}
+
+\definecolor{webgreen}{rgb}{0,.5,0}
+\definecolor{webbrown}{rgb}{.6,0,0}
+
+\setlength{\textwidth}{6.5in}
+\setlength{\oddsidemargin}{.1in}
+\setlength{\evensidemargin}{.1in}
+\setlength{\topmargin}{-.1in}
+\setlength{\textheight}{8.4in}
+
+\setlength{\parskip}{0.45em}
+\setlist{itemsep=0.3em, topsep=0.35em}
+\setlist[itemize]{label=$\bullet$}
+
+\newcommand{\seqnum}[1]{\href{https://oeis.org/#1}{\rm \underline{#1}}}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\M}{\mathrm{M}_2}
+
+\lstdefinestyle{lean}{
+  basicstyle=\ttfamily\small,
+  columns=fullflexible,
+  keepspaces=true,
+  breaklines=true,
+  frame=single,
+  framesep=6pt,
+  xleftmargin=6pt,
+  xrightmargin=6pt,
+  aboveskip=1em,
+  belowskip=1em,
+  literate={↔}{{$\leftrightarrow$}}1 {∣}{{$\mid$}}1 {Ω}{{$\Omega$}}1 {σ}{{$\sigma$}}1
+           {≤}{{$\le$}}1 {≠}{{$\ne$}}1 {∨}{{$\vee$}}1 {ℕ}{{$\mathbb{N}$}}1 {∑}{{$\Sigma$}}1
+           {×}{{$\times$}}1 {²}{{$^2$}}1 {ℤ}{{$\mathbb{Z}$}}1 {φ}{{$\varphi$}}1 {¬}{{$\neg$}}1 {→}{{$\to$}}1
+}
+
+\begin{document}
+
+% The journal inserts its logo here.
+
+\begin{center}
+\vskip 1cm{\LARGE\bf Square-Zero Matrices, Sums of Cubes, and\\
+\vskip .1in
+Other Counting Conjectures from the OEIS}
+\vskip 1cm
+\large
+Shounak Das\\
+Department of Electronics \& Telecommunication Engineering\\
+Indian Institute of Engineering Science and Technology, Shibpur\\
+Howrah\\
+India\\
+\href{mailto:shounakdas.contact@gmail.com}{\tt shounakdas.contact@gmail.com}
+\end{center}
+
+\vskip .2 in
+
+\begin{abstract}
+We prove several conjectures recorded in the On-Line Encyclopedia of Integer Sequences (OEIS) about
+the number of solutions of polynomial equations over $\Z/n\Z$. The number $a(n)$ of $2\times 2$
+matrices over $\Z/n\Z$ with square zero satisfies $a(n)\ge n^2$, with equality exactly when $n$ is
+squarefree (\seqnum{A087726}). We also prove R.~Israel's closed formula for $a(p^k)$. For
+$m\in\{2,3,4\}$ the congruence $x_1^3+\dots+x_m^3\equiv 1\pmod n$ has exactly $n^{m-1}$ solutions if
+and only if $3\nmid\varphi(n)$. This settles three conjectures of M.~Marcus (two in \seqnum{A254073} and one in
+\seqnum{A276919}). We also prove A.~Howroyd's conjecture that $x^3+y^3\equiv 1\pmod{3^e}$ has
+exactly $2\cdot 3^e$ solutions for $e\ge 2$ (\seqnum{A087412}). In addition, we show that $n$ divides every entry in row $n$ of the
+triangle \seqnum{A216971}, which counts self-maps of an $n$-element set. Finally, we note that three
+more conjectures recorded in the OEIS follow from known results. All proofs are elementary, and every
+main theorem has been formally verified in the Lean~4 proof assistant with the Mathlib library.
+\end{abstract}
+
+%=====================================================================
+\section{Introduction}
+%=====================================================================
+
+The On-Line Encyclopedia of Integer Sequences (OEIS) \cite{oeis} records many statements marked
+``Conjecture''. Usually these are patterns that the contributors checked numerically but did not
+prove. A large group of them concerns counting: how many solutions a polynomial equation has over
+the ring $\Z/n\Z$, or how many combinatorial objects of a given kind exist. In this paper we settle
+several conjectures of this kind. The main ones are about counting solutions modulo $n$, and they
+share one method:
+\begin{enumerate}[label=(\roman*)]
+\item the Chinese remainder theorem reduces the count to prime powers $p^k$;
+\item a direct computation handles the prime $p$;
+\item an explicit lifting argument passes from $p^k$ to $p^{k+1}$.
+\end{enumerate}
+The lifting step is a hands-on form of Hensel's lemma. It is where the interesting behaviour shows up:
+at primes where the lifting is uniform, the count is a clean power of $n$, and at other primes it is not.
+
+\textbf{Square-zero matrices.} Let $a(n)$ be the number of $X\in\M(\Z/n\Z)$ with $X^2=0$
+(\seqnum{A087726}). B.~Branman conjectured that $a(n)=n^2$ if and only if $n$ is squarefree. In
+Section~\ref{sec:nil} we prove that $a(n)\ge n^2$ for every $n$, with equality exactly for
+squarefree $n$ (Theorem~\ref{thm:nil}). We also determine $a(p^k)$ exactly, which proves a formula
+conjectured by R.~Israel (Theorem~\ref{thm:primepow}):
+\[
+a(p^k)=p^{4\lfloor k/2\rfloor}+\Bigl\lceil \tfrac k2\Bigr\rceil (p^2-1)\,p^{2k-2}.
+\]
+Combined with multiplicativity, this gives $a(n)$ for every $n$.
+
+\textbf{Sums of cubes.} Let $S_m(n)$ be the number of $(x_1,\dots,x_m)\in(\Z/n\Z)^m$ with
+$x_1^3+\dots+x_m^3\equiv 1\pmod n$. In Section~\ref{sec:cubes} we prove that $S_2(3^e)=2\cdot 3^e$ for
+$e\ge 2$, as A.~Howroyd conjectured in \seqnum{A087412} (Theorem~\ref{thm:cubes}). We then prove one
+theorem that covers all three sequences $S_2,S_3,S_4$ (Theorem~\ref{thm:msum}): for
+$m\in\{2,3,4\}$,
+\[
+S_m(n)=n^{m-1}\iff 3\nmid\varphi(n).
+\]
+This settles both conjectures of M.~Marcus in \seqnum{A254073} and his conjecture in \seqnum{A276919}.
+For \seqnum{A276919} it also proves the converse, which was not conjectured.
+
+\textbf{Self-maps.} The triangle \seqnum{A216971} counts self-maps of $[n]$ by a statistic of their
+functional graphs. In Section~\ref{sec:maps} we prove J.~Perry's conjecture that $n$ divides every entry
+of row $n$ (Theorem~\ref{thm:maps}). This is a counting result of a different kind. We include it because
+its proof is short and it was formalized along with the others.
+
+\textbf{Known results.} Section~\ref{sec:known} discusses three more conjectures that are still marked
+as open in the OEIS but follow from results in the literature: the level of $\Z/n\Z$
+(\seqnum{A227781}), an inequality of I.~Gerasimova characterizing the primes (\seqnum{A008578}), and a
+count of elements of order dividing $p$ in $\mathrm{GL}_2(\F_p)$ and $\mathrm{SL}_2(\F_p)$
+(\seqnum{A316584}, \seqnum{A316586}). We record short proofs and references, and we do not claim these
+as new.
+
+\textbf{Formal verification.} Every theorem in Sections~\ref{sec:nil}--\ref{sec:known}, except
+Proposition~\ref{prop:unipotent}, has been formalized in Lean~4 \cite{lean4} with the Mathlib library
+\cite{mathlib}. The formal proofs contain no unproved steps. Section~\ref{sec:lean} lists the formal
+statements and the numerical checks.
+
+\textbf{What is new.} The proofs are elementary, and some of their ingredients are classical. The count
+of nilpotent matrices over a finite field goes back to Fine and Herstein \cite{fh58}, and counting
+solutions of diagonal congruences is a well-studied problem \cite{ln97,lo17}. We have not found any of the
+results in Sections~\ref{sec:nil}--\ref{sec:maps} stated in the literature. For \seqnum{A087726}, E.~M.~Schmidt
+noted the squarefree direction in the OEIS entry, and Scheucher \cite{scheucher} treated the prime
+case. As far as we know, the prime-power formula is new. It concerns the polynomial $P(t)=t^2$, which is
+not squarefree modulo $p$, and such polynomials lie outside the general results of Cheong, Liang and
+Strand \cite{cls23}. See Remarks~\ref{rem:nilrel}
+and~\ref{rem:cuberel} for details.
+
+\medskip
+
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Sequence & Statement & Result \\
+\midrule
+\seqnum{A087726} & $\#\{X\in \M(\Z/n\Z): X^2=0\} = n^2$ iff $n$ is squarefree & Thm.~\ref{thm:nil} \\
+ & Israel's formula for $a(p^k)$ & Thm.~\ref{thm:primepow} \\
+\seqnum{A087412} & $\#\{x^3+y^3\equiv 1 \bmod 3^e\} = 2\cdot 3^e$ for $e\ge 2$ & Thm.~\ref{thm:cubes} \\
+ & $\#\{x^3+y^3\equiv 1 \bmod n\} = n$ iff $3\nmid\varphi(n)$ (new) & Cor.~\ref{cor:msum} \\
+\seqnum{A254073} & $\#\{x^3+y^3+z^3\equiv 1 \bmod n\} = n^2$ iff $3\nmid\varphi(n)$ & Cor.~\ref{cor:msum} \\
+ & $\ne p^2$ for primes $p\equiv 1\pmod 6$ & Cor.~\ref{cor:msum} \\
+\seqnum{A276919} & $\#\{x^3+y^3+z^3+t^3\equiv 1 \bmod n\} = n^3$ iff $3\nmid\varphi(n)$ & Cor.~\ref{cor:msum} \\
+\seqnum{A216971} & $n \mid T(n,k)$ for every entry of row $n$ & Thm.~\ref{thm:maps} \\
+\midrule
+\seqnum{A227781} & level of $\Z/n\Z$ is $4$ iff $8\mid n$, and $3$ iff $n\equiv 4 \pmod 8$ & Thm.~\ref{thm:level} (known) \\
+\seqnum{A008578} & $\sigma(k) > k\,\Omega(k)$ iff $k=1$ or $k$ is prime & Thm.~\ref{thm:gerasimova} (known) \\
+\seqnum{A316584}/6 & $T(p,p)=p^2$ & Prop.~\ref{prop:unipotent} (known) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\medskip
+
+\textbf{Notation.} Throughout, $p$ denotes a prime. For $n\ge 1$ we write $\varphi(n)$ for Euler's
+function, $\sigma(n)$ for the sum of divisors, $\omega(n)$ for the number of distinct prime factors, and
+$\Omega(n)$ for the number of prime factors counted
+with multiplicity. We write $[n]=\{1,\dots,n\}$, $\M(R)$ for the ring of $2\times 2$ matrices over a
+ring $R$, and $p^k\,\|\,n$ when $p^k\mid n$ but $p^{k+1}\nmid n$. Each section uses $a(n)$ for the
+sequence it studies.
+
+%=====================================================================
+\section{Square-zero \texorpdfstring{$2\times 2$}{2×2} matrices over \texorpdfstring{$\Z/n\Z$}{Z/nZ}}\label{sec:nil}
+%=====================================================================
+
+Let $a(n)$ be the number of matrices $X\in\M(\Z/n\Z)$ with $X^2=0$. This is sequence
+\seqnum{A087726}.
+
+\begin{conjecture}[B.~Branman, OEIS \seqnum{A087726}]
+$a(n)=n^2$ if and only if $n$ is squarefree.
+\end{conjecture}
+
+E.~M.~Schmidt noted in the entry (2013) that $a(n)=n^2$ when $n$ is squarefree; this also follows from the
+classical count $a(p)=p^2$ (see Lemma~\ref{lem:prime}) and multiplicativity. We prove both directions,
+together with a general lower bound.
+
+\begin{theorem}\label{thm:nil}
+For every $n\ge 1$ we have $a(n)\ge n^2$, and equality holds if and only if $n$ is squarefree.
+\end{theorem}
+
+Write $X=\begin{pmatrix} a&b\\ c&d\end{pmatrix}$. Then
+\begin{equation}\label{eq:sq}
+X^2=\begin{pmatrix} a^2+bc & b(a+d)\\ c(a+d) & d^2+bc\end{pmatrix}.
+\end{equation}
+
+\begin{lemma}\label{lem:mult}
+If $\gcd(m,n)=1$, then $a(mn)=a(m)\,a(n)$.
+\end{lemma}
+
+\begin{proof}
+The Chinese remainder theorem \cite{nz} gives a ring isomorphism $\Z/mn\Z\cong\Z/m\Z\times\Z/n\Z$. Applying it
+entrywise gives $\M(\Z/mn\Z)\cong\M(\Z/m\Z)\times\M(\Z/n\Z)$. A matrix squares to zero if and only if
+both of its components do.
+\end{proof}
+
+\begin{lemma}\label{lem:prime}
+$a(p)=p^2$ for every prime $p$.
+\end{lemma}
+
+\begin{proof}
+Work over the field $\F_p$ and use~\eqref{eq:sq}.
+\begin{itemize}
+\item If $b\ne 0$, then $b(a+d)=0$ forces $d=-a$, and $a^2+bc=0$ forces $c=-a^2/b$. Conversely, any
+such matrix satisfies $X^2=0$. This gives $p(p-1)$ matrices, one for each $a$ and each $b\neq 0$.
+\item If $b=0$, then $a^2=0$ and $d^2=0$, so $a=d=0$, and $c$ is arbitrary. This gives $p$ matrices.
+\end{itemize}
+In total $a(p)=p(p-1)+p=p^2$.
+\end{proof}
+
+\begin{lemma}[Lifting]\label{lem:lift}
+For integers $q\ge 2$ and $m\ge 1$,
+\[
+a(q^2m)\;\ge\;q^4\,a(m)+1.
+\]
+\end{lemma}
+
+\begin{proof}
+Let $N=q^2m$. Take $X\in\M(\Z/m\Z)$ with $X^2=0$ and any $Z\in\M(\Z/q\Z)$. Let $\hat X$ and $\hat Z$ be
+the integer matrices whose entries are the representatives of the entries of $X$ and $Z$ in $[0,m)$ and
+$[0,q)$ respectively. Put
+\[
+E=\hat X+m\hat Z,
+\qquad
+W=qE \bmod N.
+\]
+
+\emph{$W$ squares to zero.} We have $E\equiv\hat X\pmod m$, so $E^2\equiv \hat X^2\equiv 0\pmod m$.
+Therefore $W^2\equiv q^2E^2\equiv 0\pmod{q^2m}$.
+
+\emph{The map $(X,Z)\mapsto W$ is injective.} Each entry of $E$ lies in $[0,qm)$, so each entry of
+$qE$ lies in $[0,N)$. Hence $W$ determines $E$. In turn, $E$ determines $\hat X$ (the entries of $E$
+modulo $m$) and $\hat Z$ (the entries of $E$ divided by $m$, rounded down).
+
+\emph{One more matrix.} The matrix $J=\begin{pmatrix}0&1\\0&0\end{pmatrix}$ satisfies $J^2=0$. It is
+not of the form $W$, because every entry of every $W$ is a multiple of $q$, while $1$ is not, as
+$q\ge 2$ and $N>1$.
+
+Counting gives $a(N)\ge a(m)\cdot q^4+1$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:nil}]
+\emph{Squarefree $n$.} By Lemmas~\ref{lem:mult} and~\ref{lem:prime}, $a(n)=\prod_{p\mid n}p^2=n^2$.
+
+\emph{All $n$.} We prove by strong induction on $n$ that $a(n)\ge n^2$, with strict inequality when
+$n$ is not squarefree. If $n$ is squarefree, the previous paragraph applies. Otherwise $p^2\mid n$ for
+some prime $p$. Write $n=p^2m$. By Lemma~\ref{lem:lift} and the induction hypothesis,
+\[
+a(n)\ge p^4a(m)+1\ge p^4m^2+1>n^2.
+\]
+\end{proof}
+
+\subsection{The exact value at prime powers}
+
+R.~Israel observed in the entry that, apparently,
+\begin{equation}\label{eq:israel}
+a(p^k)=\tfrac14\bigl(1+3p^2+2k(p^2-1)+(-1)^k(p^2-1)\bigr)\,p^{2k-2}\qquad(k\ge 1).
+\end{equation}
+M.~Scheucher proved the case $k=1$, that is $a(p)=p^2$, in a note linked from the entry
+\cite{scheucher}. We prove the formula for all $k$. Together with Lemma~\ref{lem:mult}, it gives $a(n)$ for
+every $n$.
+
+\begin{theorem}\label{thm:primepow}
+Let $p$ be a prime and $k\ge 0$. Then
+\[
+a(p^k)=p^{4\lfloor k/2\rfloor}+\Bigl\lceil \frac k2\Bigr\rceil\,(p^2-1)\,p^{2k-2}.
+\]
+Equivalently, $a(1)=1$, $a(p)=p^2$, and for $k\ge 2$
+\begin{equation}\label{eq:rec}
+a(p^k)=p^4\,a(p^{k-2})+(p^2-1)\,p^{2k-2}.
+\end{equation}
+For $k\ge1$ this is the same number as~\eqref{eq:israel}.
+\end{theorem}
+
+Throughout this subsection $R=\Z/p^k\Z$ with $k\ge 1$. An element $x\in R$ is a unit if and only
+if $p\nmid x$. So there are $\varphi(p^k)=p^{k-1}(p-1)$ units and $p^{k-1}$ non-units. We use two
+simple facts about any commutative ring:
+\begin{itemize}
+\item if $xy$ is a unit, then $x$ and $y$ are units;
+\item if $x$ is a unit and $xy=0$, then $y=0$.
+\end{itemize}
+
+Call a matrix \emph{primitive} if at least one of its four entries is a unit. Every matrix over $R$
+is either primitive or has all entries divisible by $p$. We count the two kinds separately.
+
+\begin{lemma}\label{lem:primshape}
+Let $X=\begin{pmatrix} a&b\\ c&d\end{pmatrix}$ be primitive. Then $X^2=0$ if and only if
+\[
+d=-a\qquad\text{and}\qquad a^2+bc=0.
+\]
+\end{lemma}
+
+\begin{proof}
+If $d=-a$ and $a^2+bc=0$, then all four entries in~\eqref{eq:sq} vanish: the top-right and
+bottom-left contain the factor $a+d=0$, and $d^2+bc=a^2+bc=0$.
+
+Conversely, suppose $X^2=0$. If $b$ is a unit, then $b(a+d)=0$ gives $a+d=0$. If $c$ is a unit,
+then $c(a+d)=0$ gives $a+d=0$. It remains to rule out the case where neither $b$ nor $c$ is a unit.
+Then $bc$ is not a unit. Since $a^2=-bc$, the element $a^2$ is not a unit, so $a$ is not a unit.
+In the same way $d^2=-bc$ shows that $d$ is not a unit. Then no entry of $X$ is a unit, which
+contradicts primitivity. So $d=-a$, and then $a^2+bc=0$ is the top-left entry of $X^2$.
+\end{proof}
+
+\begin{lemma}\label{lem:primcount}
+The number of primitive $X\in\M(R)$ with $X^2=0$ is $(p^2-1)\,p^{2k-2}$.
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:primshape}, such an $X$ is determined by a triple $(a,b,c)$ with $a^2+bc=0$ in
+which at least one of $a,b,c$ is a unit (recall $d=-a$, so $d$ is a unit exactly when $a$ is). We
+split according to $b$.
+\begin{itemize}
+\item \emph{$b$ is a unit.} Then $a$ can be anything and $c=-a^2b^{-1}$ is forced. This gives
+$p^k\cdot\varphi(p^k)$ triples.
+\item \emph{$b$ is not a unit.} Then $bc$ is not a unit, so $a^2=-bc$ is not a unit, so $a$ is not
+a unit. Since some entry is a unit, $c$ must be a unit. Then $b=-a^2c^{-1}$ is forced, and it is
+indeed not a unit. So we choose a non-unit $a$ and a unit $c$. This gives
+$p^{k-1}\cdot\varphi(p^k)$ triples.
+\end{itemize}
+In total we get $\varphi(p^k)\,(p^k+p^{k-1}) = p^{k-1}(p-1)\cdot p^{k-1}(p+1) = (p^2-1)\,p^{2k-2}$.
+\end{proof}
+
+For example, for $k=1$ the primitive square-zero matrices are exactly the nonzero ones, and the
+lemma gives $p^2-1$ of them. Adding the zero matrix gives $a(p)=p^2$ again.
+
+\begin{lemma}\label{lem:nonprim}
+Let $k\ge 2$. The number of $X\in\M(R)$ with $X^2=0$ and all entries divisible by $p$ is
+$p^4\,a(p^{k-2})$.
+\end{lemma}
+
+\begin{proof}
+Put $m=p^{k-2}$, so that $p^k=p^2m$. We use the same map as in the proof of Lemma~\ref{lem:lift},
+with $q=p$. It sends a pair $(Y,Z)$, with $Y\in\M(\Z/m\Z)$, $Y^2=0$, and $Z\in\M(\Z/p\Z)$, to
+\[
+W = p\,(\hat Y+m\hat Z)\bmod p^k.
+\]
+There we showed that $W^2=0$ and that the map is injective. Clearly every entry of $W$ is divisible
+by $p$. It remains to show that every $X$ with $X^2=0$ and all entries divisible by $p$ arises in
+this way.
+
+Write the entries of $X$ as integers in $[0,p^k)$. Since they are divisible by $p$, we have $X=pT$
+for an integer matrix $T$ with entries in $[0,pm)$. Now $X^2=p^2T^2\equiv 0\pmod{p^2m}$, so
+$T^2\equiv 0\pmod m$. Divide each entry $t$ of $T$ by $m$ with remainder, $t=y+mz$ with $0\le y<m$
+and $0\le z<p$. This writes $T=\hat Y+m\hat Z$. Here $Y=T\bmod m$ satisfies $Y^2=0$ over $\Z/m\Z$,
+and $X=pT$ is the image of $(Y,Z)$.
+
+So the map is a bijection onto the set we are counting, and that set has $a(m)\cdot p^4$ elements.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:primepow}]
+We have $a(1)=1$ (only the zero matrix) and $a(p)=p^2$ by Lemma~\ref{lem:prime}. For $k\ge 2$, every
+square-zero matrix over $\Z/p^k\Z$ is counted in exactly one of Lemmas~\ref{lem:primcount}
+and~\ref{lem:nonprim}, which gives the recursion~\eqref{eq:rec}.
+
+The closed form follows by induction on $k$. It holds for $k=0$ and $k=1$. If it holds for $k-2$,
+then by~\eqref{eq:rec} (when $k=2$ the term with $p^{2k-6}$ has coefficient $0$)
+\[
+a(p^k)=p^4\Bigl(p^{4\lfloor (k-2)/2\rfloor}+\Bigl\lceil\tfrac{k-2}{2}\Bigr\rceil(p^2-1)p^{2k-6}\Bigr)
++(p^2-1)p^{2k-2}
+=p^{4\lfloor k/2\rfloor}+\Bigl\lceil\tfrac{k}{2}\Bigr\rceil(p^2-1)p^{2k-2}.
+\]
+
+Finally we compare with~\eqref{eq:israel}. If $k=2j$, the right-hand side of~\eqref{eq:israel} is
+$\tfrac14\bigl(4p^2+4j(p^2-1)\bigr)p^{4j-2}=p^{4j}+j(p^2-1)p^{4j-2}$. If $k=2j+1$, it is
+$\tfrac14\bigl(2+2p^2+2(2j+1)(p^2-1)\bigr)p^{4j}=p^{4j}+(j+1)(p^2-1)p^{4j}$. In both cases this is
+the closed form.
+\end{proof}
+
+\begin{remark}[Related work]\label{rem:nilrel}
+Over a finite field $\F_q$ the number of $2\times 2$ matrices with $X^2=0$ is $q^2$, as is the number of
+nilpotent ones; the latter count is due to Fine and Herstein \cite{fh58} in every dimension. Over
+$\Z/p^k\Z$ with $k\ge2$ the two counts differ. The number of nilpotent $2\times2$ matrices over
+$\Z/p^k\Z$ is $p^{4(k-1)}\cdot p^2$: since $p\Z/p^k\Z$ is a nilpotent ideal, a matrix over
+$\Z/p^k\Z$ is nilpotent if and only if its reduction modulo $p$ is, so each of the $p^2$ nilpotent
+matrices over $\F_p$ \cite{fh58} has $p^{4(k-1)}$ nilpotent lifts. By contrast, Theorem~\ref{thm:primepow} gives, for example,
+$a(p^2)=2p^4-p^2$. Cheong, Liang and Strand \cite{cls23} count the solutions of $P(X)=0$ in
+$\mathrm{M}_n(\Z/p^k\Z)$ when $P$ is monic and squarefree modulo~$p$, and remark that the case of a polynomial that is
+not squarefree modulo $p$ is open; $P(t)=t^2$ is an example of such a polynomial. Cheong and Huang \cite{ch25} describe the
+distribution of $\operatorname{cok}P(X)$ for a Haar-random $X\in\mathrm{M}_n(\Z_p)$ with fixed residue, for every
+non-constant monic~$P$. We have not found Theorem~\ref{thm:primepow} stated in the literature.
+\end{remark}
+
+\begin{remark}
+By Lemma~\ref{lem:mult} and Theorem~\ref{thm:primepow}, $a(n)=\prod_{p^k\,\|\,n}a(p^k)$ is now known
+for every $n$. For example $a(4)=2^4+3\cdot 4=28$ and $a(8)=2^4+2\cdot 3\cdot 2^4=112$, in agreement
+with the OEIS data.
+\end{remark}
+
+
+%=====================================================================
+\section{Sums of cubes modulo \texorpdfstring{$n$}{n}}\label{sec:cubes}
+%=====================================================================
+
+\subsection{Two cubes modulo \texorpdfstring{$3^e$}{3ᵉ}}
+
+Let $a(n)$ be the number of pairs $(x,y)\in(\Z/n\Z)^2$ with $x^3+y^3\equiv 1\pmod n$. This is
+sequence \seqnum{A087412}. A.~Howroyd gave formulas for $a(p^e)$ with $p\ne 3$, and recorded the
+following.
+
+\begin{conjecture}[OEIS \seqnum{A087412}]
+$a(3^e)=2\cdot 3^e$ for $e>1$.
+\end{conjecture}
+
+\begin{theorem}\label{thm:cubes}
+For every $e\ge 2$, the congruence $x^3+y^3\equiv 1\pmod{3^e}$ has exactly $2\cdot 3^e$ solutions
+$(x,y)$ modulo $3^e$.
+\end{theorem}
+
+The key fact is how cubes behave under lifting. For $e\ge 1$ and integers $x,s$,
+\begin{equation}\label{eq:cube}
+(x+3^e s)^3 = x^3 + 3^{e+1}x^2 s + 3^{2e+1}x s^2 + 3^{3e}s^3.
+\end{equation}
+Since $2e+1\ge e+2$ and $3e\ge e+2$ when $e\ge1$, this gives
+\[
+(x+3^e s)^3\equiv x^3 \pmod{3^{e+1}},
+\qquad
+(x+3^e s)^3\equiv x^3+3^{e+1}x^2s \pmod{3^{e+2}}.
+\]
+
+For $e\ge 1$ define
+\begin{align*}
+N(e)&=\#\{(x,y)\bmod 3^e : x^3+y^3\equiv 1 \pmod{3^e}\},\\
+M(e)&=\#\{(x,y)\bmod 3^e : x^3+y^3\equiv 1 \pmod{3^{e+1}}\}.
+\end{align*}
+$M(e)$ is well defined: by the first congruence above, $x^3 \bmod 3^{e+1}$ depends only on
+$x \bmod 3^e$.
+
+\begin{lemma}\label{lem:NM}
+For $e\ge 1$, $N(e+1)=9\,M(e)$.
+\end{lemma}
+
+\begin{proof}
+Every residue modulo $3^{e+1}$ can be written uniquely as $x+3^e s$ with $0\le x<3^e$ and
+$s\in\{0,1,2\}$. By~\eqref{eq:cube}, whether $(x+3^e s,\,y+3^e t)$ is a solution modulo $3^{e+1}$
+depends only on $(x,y)$. It is a solution exactly when $(x,y)$ is counted by $M(e)$. Each such
+$(x,y)$ has $9$ choices of $(s,t)$.
+\end{proof}
+
+\begin{lemma}\label{lem:MM}
+For $e\ge 1$, $M(e+1)=3\,M(e)$.
+\end{lemma}
+
+\begin{proof}
+Write the residues modulo $3^{e+1}$ as $(x+3^e s,\,y+3^e t)$ as before. By~\eqref{eq:cube},
+\[
+(x+3^es)^3+(y+3^et)^3-1\equiv (x^3+y^3-1)+3^{e+1}(x^2s+y^2t)\pmod{3^{e+2}}.
+\]
+If $3^{e+1}\nmid x^3+y^3-1$, the left side is not divisible by $3^{e+1}$, so no lift is a solution.
+
+Otherwise write $x^3+y^3-1=3^{e+1}u$. Then the lift is a solution modulo $3^{e+2}$ if and only if
+\[
+u+x^2s+y^2t\equiv 0\pmod 3.
+\]
+Here $x$ and $y$ are not both divisible by $3$, since otherwise $3\mid -1$. So $(x^2,y^2)\not\equiv(0,0)$
+modulo $3$, and this linear congruence in $(s,t)$ has exactly $3$ solutions among the $9$ pairs.
+Hence each pair counted by $M(e)$ contributes exactly $3$ to $M(e+1)$, and every other pair
+contributes nothing.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:cubes}]
+Compute $M(1)$ directly. The cubes of $0,1,2$ modulo $9$ are $0,1,8$. The pairs with
+$x^3+y^3\equiv 1\pmod 9$ are $(0,1)$ and $(1,0)$, so $M(1)=2$.
+
+By Lemma~\ref{lem:MM}, $M(e)=2\cdot 3^{e-1}$ for all $e\ge 1$. By Lemma~\ref{lem:NM},
+$N(e)=9\,M(e-1)=2\cdot 3^{e}$ for all $e\ge 2$.
+\end{proof}
+
+\begin{remark}
+The hypothesis $e>1$ is necessary. Since $x^3\equiv x\pmod 3$, we get $N(1)=3\ne 2\cdot 3$.
+\end{remark}
+
+\subsection{Sums of \texorpdfstring{$m$}{m} cubes}\label{sec:msum}
+
+For $m\ge 1$ and $n\ge 1$ let
+\[
+S_m(n)=\#\{(x_1,\dots,x_m)\in(\Z/n\Z)^m : x_1^3+\cdots+x_m^3\equiv 1\pmod n\}.
+\]
+Thus $S_2$, $S_3$ and $S_4$ are the sequences \seqnum{A087412}, \seqnum{A254073} and
+\seqnum{A276919}. (In the last two the variables run over $1,\dots,n$, which is the same as running over
+all residues.) M.~Marcus recorded the following observations. Here \seqnum{A088232} lists the $n$ with
+$3\nmid\varphi(n)$ and \seqnum{A066498} those with $3\mid\varphi(n)$.
+
+\begin{conjecture}[M.~Marcus, OEIS \seqnum{A254073}]\label{conj:marcus3}
+\leavevmode
+\begin{enumerate}[label=(\roman*)]
+\item $S_3(n)=n^2$ if $3\nmid\varphi(n)$, and $S_3(n)\ne n^2$ if $3\mid\varphi(n)$.
+\item $S_3(p)\ne p^2$ for every prime $p\equiv 1\pmod 6$.
+\end{enumerate}
+\end{conjecture}
+
+\begin{conjecture}[M.~Marcus, OEIS \seqnum{A276919}]\label{conj:marcus4}
+$S_4(n)=n^3$ if $3\nmid\varphi(n)$.
+\end{conjecture}
+
+We prove both, together with the converse of the second and an analogous characterization for two
+cubes.
+
+\begin{theorem}\label{thm:msum}
+Let $n\ge 1$.
+\begin{enumerate}[label=(\alph*)]
+\item If $3\nmid\varphi(n)$, then $S_m(n)=n^{m-1}$ for every $m\ge 1$.
+\item If $3\mid\varphi(n)$ and $m\in\{2,3,4\}$, then $S_m(n)\ne n^{m-1}$.
+\item If $p\equiv 1\pmod 3$ is prime, then $3\mid S_m(p)$ for every $m\ge 1$. In particular
+$S_m(p)\ne p^{m-1}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{corollary}\label{cor:msum}
+\leavevmode
+\begin{enumerate}[label=(\roman*)]
+\item The congruence $x^3+y^3\equiv 1\pmod n$ has exactly $n$ solutions if and only if $3\nmid\varphi(n)$.
+\item Both parts of Conjecture~\ref{conj:marcus3} hold.
+\item Conjecture~\ref{conj:marcus4} holds. Conversely, $S_4(n)=n^3$ only if $3\nmid\varphi(n)$.
+\end{enumerate}
+\end{corollary}
+
+For part~(ii) of Conjecture~\ref{conj:marcus3}, note that an odd prime is $1$ modulo $6$ exactly when it is
+$1$ modulo $3$.
+
+\begin{lemma}\label{lem:phi3}
+For $n\ge 1$, $3\mid\varphi(n)$ if and only if $9\mid n$ or $n$ has a prime factor $p\equiv 1\pmod 3$.
+\end{lemma}
+
+\begin{proof}
+We have $\varphi(n)=\prod_{p^k\,\|\,n}p^{k-1}(p-1)$. Since $3$ is prime, it divides $\varphi(n)$ exactly
+when it divides one of the factors $p^{k-1}(p-1)$. That happens exactly when $p=3$ and $k\ge 2$, or when
+$p\equiv 1\pmod 3$.
+\end{proof}
+
+\begin{lemma}\label{lem:smult}
+If $\gcd(a,b)=1$, then $S_m(ab)=S_m(a)\,S_m(b)$.
+\end{lemma}
+
+\begin{proof}
+The ring isomorphism $\Z/ab\Z\cong\Z/a\Z\times\Z/b\Z$ maps $x_1^3+\dots+x_m^3-1$ to the pair of its
+reductions, so a tuple is a solution modulo $ab$ exactly when it is a solution modulo $a$ and modulo $b$.
+\end{proof}
+
+\begin{lemma}\label{lem:goodprime}
+If $p=3$ or $p\equiv 2\pmod 3$, then $S_m(p)=p^{m-1}$ for every $m\ge 1$.
+\end{lemma}
+
+\begin{proof}
+We show that $x\mapsto x^3$ is a bijection of $\F_p$. If $p=3$, then $x^3=x$ by Fermat's little theorem.
+If $p\equiv 2\pmod 3$, then $d=(2p-1)/3$ is an integer, and for every $x\in\F_p$
+\[
+(x^3)^d=x^{2p-1}=x^p\cdot x^{p-1}=x\cdot x^{p-1}=x^p=x,
+\]
+so cubing has a left inverse. Hence $S_m(p)$ equals the number of $(y_1,\dots,y_m)\in\F_p^m$ with
+$y_1+\dots+y_m=1$. There are $p^{m-1}$ of these, since $y_2,\dots,y_m$ can be chosen freely.
+\end{proof}
+
+\begin{lemma}[Lifting]\label{lem:slift}
+Let $p\ne 3$ be prime, $e\ge 1$ and $m\ge 1$. Then $S_m(p^{e+1})=p^{m-1}S_m(p^e)$. Consequently
+$S_m(p^e)=p^{(m-1)(e-1)}S_m(p)$ for $e\ge 1$.
+\end{lemma}
+
+\begin{proof}
+Every residue modulo $p^{e+1}$ is uniquely $x+p^e s$ with $0\le x<p^e$ and $0\le s<p$. Expanding,
+\[
+(x+p^e s)^3=x^3+3p^e x^2 s+p^{2e}\bigl(3xs^2+p^e s^3\bigr)\equiv x^3+3p^e x^2 s\pmod{p^{e+1}},
+\]
+because $2e\ge e+1$. Fix $x=(x_1,\dots,x_m)$ with $0\le x_i<p^e$ and let $s=(s_1,\dots,s_m)$ vary. Then
+\[
+\sum_i (x_i+p^e s_i)^3-1\equiv\Bigl(\sum_i x_i^3-1\Bigr)+p^e\cdot 3\sum_i x_i^2 s_i\pmod{p^{e+1}}.
+\]
+If $p^e\nmid\sum x_i^3-1$, no lift of $x$ is a solution modulo $p^{e+1}$. Otherwise write
+$\sum x_i^3-1=p^e u$. The lift is a solution if and only if
+\[
+u+3\sum_i x_i^2 s_i\equiv 0\pmod p.
+\]
+Some $x_j$ is prime to $p$, since otherwise $p\mid\sum x_i^3$ and $p\mid\sum x_i^3-1$. As $p\ne 3$, the
+coefficient $3x_j^2$ is invertible modulo $p$, so this linear congruence has exactly $p^{m-1}$ solutions
+$s$ modulo $p$. Thus each of the $S_m(p^e)$ solutions modulo $p^e$ has exactly $p^{m-1}$ lifts.
+\end{proof}
+
+\begin{lemma}\label{lem:spow3}
+For $e\ge 2$ and $m\ge 1$,
+\[
+S_m(3^e)=3^m\cdot 3^{(m-1)(e-2)}\cdot M_m,\qquad
+M_m=\#\{x\in\{0,1,2\}^m : x_1^3+\dots+x_m^3\equiv 1\pmod 9\}.
+\]
+In particular $M_2=2$, $M_3=6$ and $M_4=16$, so
+\[
+S_2(3^e)=2\cdot 3^e,\qquad S_3(3^e)=2\cdot 3^{2e},\qquad 9\,S_4(3^e)=16\cdot 3^{3e}.
+\]
+\end{lemma}
+
+\begin{proof}
+Lemmas~\ref{lem:NM} and~\ref{lem:MM} and their proofs carry over word for word to $m$ variables, with
+$9=3^2$ replaced by $3^m$ in Lemma~\ref{lem:NM} and $3$ replaced by $3^{m-1}$ in Lemma~\ref{lem:MM}. The
+linear congruence $u+\sum x_i^2 s_i\equiv 0\pmod 3$ now has $3^{m-1}$ solutions, because some $x_i$ is
+prime to $3$. With $M(1)=M_m$ this gives $M(e)=3^{(m-1)(e-1)}M_m$ and $S_m(3^e)=N(e)=3^m M(e-1)$.
+
+For the values, the cubes of $0,1,2$ modulo $9$ are $0,1,-1$. So $M_m$ counts the vectors
+$c\in\{0,1,-1\}^m$ with $\sum c_i\equiv 1\pmod 9$. For $m\le 4$ we have $|\sum c_i|\le 4$, so the
+condition is $\sum c_i=1$. For $m=2$ there are $2$ such vectors; for $m=3$ there are $3+3=6$ (one $1$, or two
+$1$'s and one $-1$); for $m=4$ there are $4+12=16$.
+\end{proof}
+
+\begin{lemma}\label{lem:smod3}
+Let $p\equiv 1\pmod 3$ be prime. Then $3\mid S_m(p)$ for every $m\ge 0$, where $S_0(p)=0$.
+\end{lemma}
+
+\begin{proof}
+Since $3\mid p-1=|\F_p^\times|$, Cauchy's theorem gives $\omega\in\F_p$ with $\omega^3=1$ and $\omega\ne 1$.
+For $m\ge 1$ the map
+\[
+\tau(x_1,x_2,\dots,x_m)=(\omega x_1,x_2,\dots,x_m)
+\]
+sends solutions to solutions, because $(\omega x_1)^3=x_1^3$, and $\tau^3$ is the identity. So the solution
+set splits into orbits of size $1$ and $3$. A solution is fixed exactly when $\omega x_1=x_1$, that is,
+when $x_1=0$, and these fixed solutions correspond to the solutions in $m-1$ variables. Hence
+$S_m(p)\equiv S_{m-1}(p)\pmod 3$. Since $S_0(p)=0$ (the empty sum is $0\ne 1$), induction gives
+$3\mid S_m(p)$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:msum}]
+(a) By Lemma~\ref{lem:phi3}, $n=3^\varepsilon\prod q_i^{k_i}$ with $\varepsilon\in\{0,1\}$ and every
+$q_i\equiv 2\pmod 3$. By Lemmas~\ref{lem:goodprime} and~\ref{lem:slift},
+$S_m(q^k)=q^{(m-1)(k-1)}q^{m-1}=(q^k)^{m-1}$ for each $q=q_i$, and $S_m(3)=3^{m-1}$. Lemma~\ref{lem:smult}
+gives $S_m(n)=n^{m-1}$.
+
+(c) This is Lemma~\ref{lem:smod3}, together with $3\nmid p^{m-1}$.
+
+(b) Write $n=3^e n'$ with $3\nmid n'$. By Lemma~\ref{lem:smult}, $S_m(n)=S_m(3^e)S_m(n')$, while
+$n^{m-1}=3^{e(m-1)}n'^{\,m-1}$. Suppose that $S_m(n)=n^{m-1}$.
+
+First suppose $e\le 1$. Then $S_m(3^e)=3^{e(m-1)}$, so $S_m(n')=n'^{\,m-1}$. By Lemma~\ref{lem:phi3}
+some prime $p\equiv 1\pmod 3$ divides $n'$. Write $n'=p^k n''$ with $p\nmid n''$. By
+Lemmas~\ref{lem:smult}, \ref{lem:slift} and~\ref{lem:smod3}, $S_m(n')=p^{(m-1)(k-1)}S_m(p)S_m(n'')$ is
+divisible by $3$. But $3\nmid n'^{\,m-1}$, a contradiction.
+
+Now suppose $e\ge 2$. If $m\in\{2,3\}$, Lemma~\ref{lem:spow3} gives $S_m(3^e)=2\cdot 3^{e(m-1)}$, so
+$2S_m(n')=n'^{\,m-1}$. If some prime $p\equiv1\pmod 3$ divides $n'$, the left side is divisible by $3$ as
+before and the right side is not. Otherwise $3\nmid\varphi(n')$, so $S_m(n')=n'^{\,m-1}$ by part (a), and
+$2n'^{\,m-1}=n'^{\,m-1}$ is impossible.
+
+If $m=4$, write $n'=2^f n''$ with $n''$ odd. By part (a), $S_4(2^f)=2^{3f}$. Our assumption reads
+\[
+S_4(3^e)\,S_4(2^f)\,S_4(n'')=3^{3e}\,2^{3f}\,n''^{\,3}.
+\]
+Multiplying by $9$ and using $9S_4(3^e)=16\cdot 3^{3e}$ gives $16\,S_4(n'')=9\,n''^{\,3}$. The left side is even and the right side is odd, a contradiction.
+\end{proof}
+
+\begin{remark}
+For $m\ge 5$ part (b) needs more than the argument above. For example $M_5=45$ is odd, so the parity
+argument used for $m=4$ is no longer available.
+\end{remark}
+
+\begin{remark}[Related work and novelty]\label{rem:cuberel}
+The ingredients of Theorem~\ref{thm:msum} are classical, and we do not claim it as a deep result. When
+$\gcd(3,q-1)=1$, cubing permutes $\F_q$, so the count over $\F_q$ is $q^{m-1}$ \cite[Ch.~6]{ln97}.
+Counting solutions of diagonal congruences $\lambda_1x_1^{k_1}+\dots+\lambda_tx_t^{k_t}\equiv c\pmod n$
+is a well-studied problem. Li and Ouyang \cite{lo17} prove a lifting formula that contains
+Lemma~\ref{lem:slift}, and for $p\equiv 1\pmod 3$ the value of $S_m(p)$ can be written with Jacobi
+sums \cite{lo17,ln97}. Our contribution is to put these pieces together into one statement that settles the
+OEIS entries. This needs two facts not usually stated: the elementary congruence $3\mid S_m(p)$
+(Lemma~\ref{lem:smod3}), and the exact value of $S_m(3^e)$ (Lemma~\ref{lem:spow3}). The second is what makes
+part~(b) work when $9\mid n$. For $m=2,3$ the $3$-adic valuation of $S_m(n)/n^{m-1}$ is $0$ at $3^e$, and a
+factor $2$ remains. For $m=4$ the valuation drops by $2$, and we use parity instead. We have not found the
+characterizations of Theorem~\ref{thm:msum} stated in the literature.
+\end{remark}
+
+%=====================================================================
+\section{A divisibility property of self-maps}\label{sec:maps}
+%=====================================================================
+
+Let $f:[n]\to[n]$. A point $x$ is \emph{recurrent} if $f^j(x)=x$ for some $j\ge 1$, that is, if $x$
+lies on a cycle of the functional graph of $f$. Write $R_f$ for the set of recurrent points and
+\[
+\operatorname{st}(f)=\#\{x\notin R_f : f(x)\in R_f\}.
+\]
+Let $T(n,k)$ be the number of $f:[n]\to[n]$ with $\operatorname{st}(f)=k$. This is the triangle
+\seqnum{A216971}. Its rows begin $1;\ 2,2;\ 6,18,3;\ 24,156,72,4;\ \dots$
+
+\begin{conjecture}[J.~Perry, OEIS \seqnum{A216971}]
+Every entry in row $n$ is divisible by $n$.
+\end{conjecture}
+
+\begin{theorem}\label{thm:maps}
+For all $n\ge 1$ and $k\ge 0$, $n$ divides $T(n,k)$.
+\end{theorem}
+
+We use two standard facts:
+\begin{itemize}
+\item $f$ maps $R_f$ bijectively onto itself;
+\item $R_f$ is nonempty when $n\ge 1$. The sequence $f^i(1)$ must repeat, say $f^i(1)=f^j(1)$ with
+$i<j$, and then $f^i(1)$ is recurrent.
+\end{itemize}
+
+For $R\subseteq[n]$ let $A(R)$ be the number of $f$ with $R_f=R$ and $\operatorname{st}(f)=k$. Then
+\[
+T(n,k)=\sum_{R\subseteq[n]}A(R).
+\]
+
+\begin{lemma}\label{lem:conj}
+$A(R)$ depends only on $|R|$.
+\end{lemma}
+
+\begin{proof}
+Let $\pi$ be a permutation of $[n]$ and $g=\pi f\pi^{-1}$. Then $g^j(\pi x)=\pi(f^j x)$ for all $j$.
+So $R_g=\pi(R_f)$ and $\operatorname{st}(g)=\operatorname{st}(f)$. Since $f\mapsto\pi f\pi^{-1}$ is a
+bijection, $A(\pi(R))=A(R)$. Any two subsets of the same size are related by some $\pi$.
+\end{proof}
+
+\begin{lemma}\label{lem:modify}
+Let $R=R_f$ and let $\tau$ be a permutation of $[n]$ with $\tau(R)=R$. Define
+\[
+g(x)=\begin{cases}\tau(f(x)) & x\in R,\\ f(x) & x\notin R.\end{cases}
+\]
+Then $R_g=R$ and $\operatorname{st}(g)=\operatorname{st}(f)$.
+\end{lemma}
+
+\begin{proof}
+\emph{Points of $R$ are recurrent for $g$.} The restriction $g|_R=\tau\circ f|_R$ is an injective map
+from the finite set $R$ to itself, hence a permutation of $R$. So every point of $R$ lies on a cycle
+of $g$.
+
+\emph{Points outside $R$ are not recurrent for $g$.} Let $x\notin R$ and suppose $g^p(x)=x$ with
+$p\ge1$. The set $R$ is $g$-invariant. If some $g^j(x)$ were in $R$, then so would be $g^{pj}(x)=x$,
+a contradiction. So the $g$-orbit of $x$ stays outside $R$, where $g=f$. Hence $f^p(x)=x$, so
+$x\in R_f=R$, again a contradiction.
+
+\emph{The statistic.} For $x\notin R$ we have $g(x)=f(x)$, and $R_g=R_f$. So the sets counted by
+$\operatorname{st}(g)$ and $\operatorname{st}(f)$ coincide.
+\end{proof}
+
+\begin{lemma}\label{lem:div}
+If $R\neq\emptyset$, then $|R|$ divides $A(R)$.
+\end{lemma}
+
+\begin{proof}
+Fix $r\in R$. Every $f$ counted by $A(R)$ has $f(r)\in R$. For $v\in R$ let $C_v$ be the set of such
+$f$ with $f(r)=v$, so that $A(R)=\sum_{v\in R}|C_v|$.
+
+Given $v\in R$, let $\tau$ be the transposition $(v\ r)$, which maps $R$ to itself. Apply the
+operation of Lemma~\ref{lem:modify} with this $\tau$. It maps the maps counted by $A(R)$ to maps
+counted by $A(R)$. It sends $C_v$ to $C_r$, because $\tau(v)=r$, and it is an involution.
+So $|C_v|=|C_r|$ for every $v\in R$, and therefore $A(R)=|R|\cdot|C_r|$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:maps}]
+By Lemma~\ref{lem:conj}, write $A_m$ for the common value of $A(R)$ over sets with $|R|=m$. Then
+\[
+T(n,k)=\sum_{m=0}^{n}\binom nm A_m.
+\]
+\begin{itemize}
+\item For $m=0$: $A_0=0$, because $R_f$ is never empty.
+\item For $m\ge 1$: $A_m=m\,c_m$ for some integer $c_m$, by Lemma~\ref{lem:div}. Hence
+\[
+\binom nm A_m = m\binom nm c_m = n\binom{n-1}{m-1}c_m,
+\]
+which is divisible by $n$.
+\end{itemize}
+\end{proof}
+
+%=====================================================================
+\section{Conjectures that follow from known results}\label{sec:known}
+%=====================================================================
+
+The conjectures in this section are still marked ``Conjecture'' in the OEIS, but they follow from
+results already in the literature. We give short proofs and the references. The first two were
+formalized together with our main results.
+
+%=====================================================================
+\subsection{The level of \texorpdfstring{$\Z/n\Z$}{Z/nZ}}
+%=====================================================================
+
+For $n\ge 1$ let $a(n)$ be the least number $s$ of squares whose sum is $-1$ modulo $n$, that is, the
+least $s$ such that $x_1^2+\cdots+x_s^2\equiv -1\pmod n$ is solvable. This is sequence
+\seqnum{A227781}. The entry contains the following.
+
+\begin{conjecture}[OEIS \seqnum{A227781}]
+$a(n)=4$ if and only if $n$ is divisible by $8$, and $a(n)=3$ if and only if $n\equiv 4\pmod 8$.
+\end{conjecture}
+
+The level of rings of the form $\Z/n\Z$ has been studied by Ramaswamy and Siddaramu \cite{rs10};
+see also the survey of Hoffmann \cite{hoffmann}, which records that $\Z/4\Z$ has level $3$.
+We include a short self-contained proof, which is also the one we formalized.
+
+\begin{theorem}\label{thm:level}
+For every $n\ge 1$:
+\begin{enumerate}[label=(\roman*)]
+\item $a(n)=4$ if and only if $8\mid n$;
+\item $a(n)=3$ if and only if $n\equiv 4\pmod 8$;
+\item $a(n)\le 2$ if and only if $4\nmid n$.
+\end{enumerate}
+\end{theorem}
+
+Note that if $-1$ is a sum of $s$ squares modulo $n$, it is also a sum of $s+1$ squares (add $0^2$).
+So $a(n)\le s$ holds exactly when $-1$ is a sum of $s$ squares modulo $n$.
+
+\begin{lemma}\label{lem:four}
+$a(n)\le 4$ for every $n\ge 1$.
+\end{lemma}
+
+\begin{proof}
+By Lagrange's four-square theorem, $n-1 = x_1^2+x_2^2+x_3^2+x_4^2$ for some integers $x_i$,
+and $n-1\equiv -1\pmod n$.
+\end{proof}
+
+\begin{lemma}\label{lem:lower}
+If $8\mid n$ then $a(n)\ge 4$. If $4\mid n$ then $a(n)\ge 3$.
+\end{lemma}
+
+\begin{proof}
+Suppose $8\mid n$ and $x^2+y^2+z^2\equiv -1 \pmod n$. Reducing modulo $8$ gives
+$x^2+y^2+z^2\equiv 7\pmod 8$. But squares modulo $8$ lie in $\{0,1,4\}$, and no three of these
+sum to $7$ modulo $8$. Similarly, if $4\mid n$ and $x^2+y^2\equiv -1\pmod n$, then
+$x^2+y^2\equiv 3\pmod 4$, which is impossible because squares modulo $4$ lie in $\{0,1\}$.
+\end{proof}
+
+\begin{lemma}\label{lem:odd}
+If $m$ is odd, there are integers $x,y$ with $x^2+y^2\equiv -1\pmod m$.
+\end{lemma}
+
+\begin{proof}
+By the Chinese remainder theorem it suffices to treat $m=p^j$ with $p$ an odd prime.
+
+\emph{The case $j=1$.} The sets $\{x^2 \bmod p\}$ and $\{-1-y^2 \bmod p\}$ each contain
+$(p+1)/2$ residues, so they intersect. This gives $x_0^2+y_0^2\equiv -1\pmod p$. Not both of
+$x_0, y_0$ are divisible by $p$; say $p\nmid x_0$.
+
+\emph{Lifting.} Suppose $x^2+y^2+1 = p^i c$ with $p\nmid x$. Put $x' = x+tp^i$. Then
+\[
+x'^2+y^2+1 \equiv p^i\,(c + 2xt) \pmod{p^{i+1}}.
+\]
+Since $p\nmid 2x$, we can choose $t$ with $c+2xt\equiv 0\pmod p$. Then
+$x'^2+y^2\equiv -1\pmod{p^{i+1}}$ and still $p\nmid x'$. Induction on $i$ gives the claim for $p^j$.
+\end{proof}
+
+\begin{lemma}\label{lem:upper}
+If $4\nmid n$ then $a(n)\le 2$. If $n\equiv 4 \pmod 8$ then $a(n)\le 3$.
+\end{lemma}
+
+\begin{proof}
+If $n$ is odd, this is Lemma~\ref{lem:odd}.
+
+If $n=2m$ with $m$ odd, take $x,y$ with $x^2+y^2+1\equiv 0\pmod m$. If $x^2+y^2+1$ is odd,
+replace $x$ by $x+m$. Since $m$ is odd, this changes the parity of $x^2$, and it does not change
+$x^2 \bmod m$. Now $x^2+y^2+1$ is divisible by $m$ and by $2$, hence by $n$.
+
+If $n=4m$ with $m$ odd, take $x_0,y_0$ with $x_0^2+y_0^2\equiv -1\pmod m$. By the Chinese
+remainder theorem choose $x,y,z$ with
+\[
+x\equiv x_0,\quad y\equiv y_0,\quad z\equiv 0 \pmod m,
+\qquad x\equiv y\equiv z\equiv 1 \pmod 4.
+\]
+Then $x^2+y^2+z^2+1\equiv 0\pmod m$ and $x^2+y^2+z^2+1\equiv 4\equiv 0\pmod 4$. Since
+$\gcd(4,m)=1$, we get $x^2+y^2+z^2\equiv -1\pmod{n}$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:level}]
+Every $n$ falls into exactly one of three cases: $8\mid n$; $n\equiv 4\pmod 8$; or $4\nmid n$.
+\begin{itemize}
+\item If $8\mid n$, then $a(n)=4$ by Lemmas~\ref{lem:four} and~\ref{lem:lower}.
+\item If $n\equiv 4\pmod 8$, then $a(n)=3$ by Lemmas~\ref{lem:lower} and~\ref{lem:upper}.
+\item If $4\nmid n$, then $a(n)\le 2$ by Lemma~\ref{lem:upper}.
+\end{itemize}
+The three conclusions are mutually exclusive, so each ``if'' is in fact an ``if and only if''.
+\end{proof}
+
+\begin{remark}
+In the Lean formalization the upper bounds are obtained differently. For odd $m$, Dirichlet's
+theorem (available in Mathlib) gives a prime $p\equiv 2m-1\pmod{4m}$. Then $p\equiv 1\pmod 4$, so
+$p=u^2+v^2$, and $2m\mid p+1$. This gives $u^2+v^2\equiv -1 \pmod{2m}$ and, using
+$2p=(u+v)^2+(u-v)^2$, also $(u+v)^2+(u-v)^2+1^2\equiv -1\pmod{4m}$.
+\end{remark}
+
+%=====================================================================
+\subsection{An inequality characterizing the primes}
+%=====================================================================
+
+\begin{conjecture}[I.~Gerasimova, OEIS \seqnum{A008578}]
+The sequence $1,2,3,5,7,11,\dots$ (the number $1$ together with the primes) contains exactly those
+$k$ such that $\sigma(k) > k\,\Omega(k)$.
+\end{conjecture}
+
+The nontrivial direction of this conjecture is the inequality $\sigma(k)\le k\,\Omega(k)$ for
+composite $k$, which is due to S\'andor (1988); see \cite[p.~87]{handbook}. A short proof of a
+stronger statement is given by S\'andor and Kov\'acs \cite[Theorem~7]{sk15}, using the same
+telescoping product as below. So the conjecture is settled by a known inequality. We record the
+argument for completeness, and because it is part of our formalization.
+
+\begin{theorem}\label{thm:gerasimova}
+For every integer $k\ge 1$, we have $\sigma(k)>k\,\Omega(k)$ if and only if $k=1$ or $k$ is prime.
+Moreover, $\sigma(k)\le k\,\Omega(k)$ for every composite $k$, with equality only at $k=6$.
+\end{theorem}
+
+The cases $k=1$ and $k$ prime are immediate: $\sigma(1)=1>0$, and $\sigma(p)=p+1>p=p\,\Omega(p)$.
+The content of the theorem is the bound for composite $k$.
+
+\begin{lemma}\label{lem:prod}
+Let $S$ be a finite set of integers, each at least $2$, and let $w=|S|$. Then
+\[
+\prod_{s\in S}\frac{s}{s-1}\;\le\; w+1
+\qquad\text{and}\qquad
+\prod_{s\in S}\Bigl(1+\frac1s\Bigr)\;\le\;\frac{w+2}{2}.
+\]
+\end{lemma}
+
+\begin{proof}
+List the elements as $s_1<s_2<\cdots<s_w$. Since they are distinct integers at least $2$, we have
+$s_i\ge i+1$. Both $t\mapsto t/(t-1)$ and $t\mapsto 1+1/t$ are decreasing for $t>1$. Hence
+\[
+\prod_{i=1}^{w}\frac{s_i}{s_i-1}\le\prod_{i=1}^{w}\frac{i+1}{i}=w+1,
+\qquad
+\prod_{i=1}^{w}\Bigl(1+\frac{1}{s_i}\Bigr)\le\prod_{i=1}^{w}\frac{i+2}{i+1}=\frac{w+2}{2},
+\]
+since both products telescope.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:gerasimova}]
+Let $k$ be composite, with prime factorization $k=\prod_{p\in S}p^{e_p}$, where $|S|=\omega(k)$.
+By multiplicativity,
+\[
+\frac{\sigma(k)}{k}=\prod_{p\in S}\frac{\sigma(p^{e_p})}{p^{e_p}}
+=\prod_{p\in S}\frac{p^{e_p+1}-1}{p^{e_p}(p-1)}.
+\]
+
+\emph{Case 1: $k$ is not squarefree.} Each factor is less than $p/(p-1)$. So by
+Lemma~\ref{lem:prod}, $\sigma(k)/k < \omega(k)+1$. Since some exponent $e_p$ is at least $2$,
+we have $\Omega(k)\ge\omega(k)+1$. Hence $\sigma(k)<k\,\Omega(k)$.
+
+\emph{Case 2: $k$ is squarefree.} Then $\sigma(k)/k=\prod_{p\in S}(1+1/p)\le(\omega+2)/2$ by
+Lemma~\ref{lem:prod}, and $\Omega(k)=\omega(k)$. Since $k$ is composite, $\omega\ge 2$, and then
+$(\omega+2)/2\le\omega$. Hence $\sigma(k)\le k\,\Omega(k)$.
+
+Equality requires Case~2 with $\omega=2$ and equality in Lemma~\ref{lem:prod}, so the primes are
+$2$ and $3$ and $k=6$. Indeed $\sigma(6)=12=6\cdot 2$.
+\end{proof}
+
+
+%=====================================================================
+\subsection{Elements of order dividing \texorpdfstring{$p$}{p} in \texorpdfstring{$\mathrm{GL}_2(\F_p)$}{GL2(Fp)}}
+%=====================================================================
+
+Let $T(n,k)$ be the number of $X\in\mathrm{GL}_2(\Z/n\Z)$ with $X^k=I$ (\seqnum{A316584}), and let
+$T'(n,k)$ be the corresponding count in $\mathrm{SL}_2(\Z/n\Z)$ (\seqnum{A316586}).
+
+\begin{conjecture}[A.~Howroyd, OEIS \seqnum{A316584} and \seqnum{A316586}]
+$T(p,p)=p^2$ and $T'(p,p)=p^2$ for every prime $p$.
+\end{conjecture}
+
+\begin{proposition}\label{prop:unipotent}
+For every prime $p$, exactly $p^2$ matrices $X\in\mathrm{GL}_2(\F_p)$ satisfy $X^p=I$, and all of them
+lie in $\mathrm{SL}_2(\F_p)$.
+\end{proposition}
+
+\begin{proof}
+Since $X$ and $I$ commute and $\binom{p}{i}\equiv 0\pmod p$ for $0<i<p$, we have $(X-I)^p=X^p-I$. So
+$X^p=I$ exactly when $N=X-I$ is nilpotent. A nilpotent $2\times 2$ matrix has characteristic
+polynomial $t^2$, so by the Cayley--Hamilton theorem this happens exactly when $N^2=0$. Conversely, if
+$N^2=0$, then $X=I+N$ has $\det X=1+\operatorname{tr}N+\det N=1$. So $X\in\mathrm{SL}_2(\F_p)$, and
+$X^p=I+N^p=I$. Hence both counts equal the number of $N\in\M(\F_p)$ with $N^2=0$, which is $p^2$ by
+Lemma~\ref{lem:prime}.
+\end{proof}
+
+This is the case $n=2$, $q=p$ of the classical fact that $\mathrm{GL}_n(\F_q)$ has $q^{n(n-1)}$ unipotent
+elements, which follows from the Fine--Herstein count of nilpotent matrices \cite{fh58}. We have not
+formalized it.
+
+%=====================================================================
+\section{Formal verification and numerical checks}\label{sec:lean}
+%=====================================================================
+
+All theorems in Sections~\ref{sec:nil}--\ref{sec:known}, except Proposition~\ref{prop:unipotent}, have
+been formalized in Lean~4 \cite{lean4} (version 4.36) using the Mathlib library \cite{mathlib}. The
+formal proofs contain no unproved steps (no \texttt{sorry}). Each main theorem depends only on the three
+standard axioms of Lean's foundations (\texttt{propext}, \texttt{Classical.choice},
+\texttt{Quot.sound}). Each formal statement is the OEIS conjecture as worded, or the stronger theorem proved here. The
+main formal statements are listed below. The Lean source and a Python script for the numerical checks
+are available at [repository URL].
+
+\begin{lstlisting}[style=lean]
+-- a n = number of X : Matrix (Fin 2) (Fin 2) (ZMod n) with X * X = 0
+theorem A087726.a_eq_sq_iff (n : ℕ) (hn : n ≠ 0) : a n = n^2 ↔ Squarefree n
+theorem A087726.a_prime_pow (hp : p.Prime) (k : ℕ) :
+    a (p^k) = p^(4*(k/2)) + (k+1)/2 * (p^2-1) * p^(2*k-2)
+theorem A087726.israel (hp : p.Prime) (k : ℕ) (hk : 1 ≤ k) :
+    (4 * a (p^k) : ℤ) =
+      (1 + 3*p^2 + 2*k*(p^2-1) + (-1)^k*(p^2-1)) * p^(2*k-2)
+
+theorem A087412.card_solutions (e : ℕ) (he : 2 ≤ e) :
+    Fintype.card {q : ZMod (3^e) × ZMod (3^e) // q.1^3 + q.2^3 = 1}
+      = 2 * 3^e
+
+-- S m n = number of x : Fin m → ZMod n with ∑ i, x i ^ 3 = 1
+theorem CubeSums.S_eq_of_totient (hm : 1 ≤ m) (hn : n ≠ 0)
+    (h : ¬ 3 ∣ φ n) : S m n = n^(m-1)
+theorem CubeSums.A087412 (hn : n ≠ 0) : S 2 n = n ↔ ¬ 3 ∣ φ n
+theorem CubeSums.A254073 (hn : n ≠ 0) : S 3 n = n^2 ↔ ¬ 3 ∣ φ n
+theorem CubeSums.A254073_prime (hp : p.Prime) (h : p % 3 = 1) :
+    S 3 p ≠ p^2
+theorem CubeSums.A276919_iff (hn : n ≠ 0) : S 4 n = n^3 ↔ ¬ 3 ∣ φ n
+
+-- recurrent points are Function.periodicPts f
+theorem A216971.dvd_T (hn : 0 < n) (k : ℕ) : n ∣ T n k
+
+theorem A227781.stufe_eq_four_iff (n : ℕ) [NeZero n] :
+    stufe n = 4 ↔ 8 ∣ n
+theorem A227781.stufe_eq_three_iff (n : ℕ) [NeZero n] :
+    stufe n = 3 ↔ n % 8 = 4
+
+theorem A008578.gerasimova (k : ℕ) : k * Ω k < σ 1 k ↔ k = 1 ∨ k.Prime
+theorem A008578.sigma_eq_mul_Omega_iff {k : ℕ} (hk1 : 1 ≤ k) :
+    σ 1 k = k * Ω k ↔ k = 6
+\end{lstlisting}
+
+Independently, a brute-force program recomputed each statement directly from the OEIS
+definitions:
+\begin{itemize}
+\item \seqnum{A087726} for $n<40$, and the formula of Theorem~\ref{thm:primepow} for
+$2^k$ ($k\le 5$), $3^k$ ($k\le 3$), $5^k$ and $7^k$ ($k\le 2$);
+\item \seqnum{A087412} for $2\le e\le 7$;
+\item Theorem~\ref{thm:msum}(a),(b) for $m\in\{2,3,4\}$ and $n<300$, Lemma~\ref{lem:spow3} for
+$1\le m\le 6$, and Lemma~\ref{lem:smod3} for $p<200$ and $m\le 5$;
+\item \seqnum{A216971} for $n\le 7$. This also confirms that our definition of $T(n,k)$ reproduces the
+OEIS rows;
+\item \seqnum{A227781} for $n<400$, and \seqnum{A008578} for $k<2\cdot 10^5$.
+\end{itemize}
+
+
+\section*{Acknowledgments}
+
+The author used Anthropic's Claude to help find and develop the proofs and to formalize them in
+Lean~4 with Mathlib. The author thanks the contributors to the OEIS entries discussed here, whose
+computations and conjectures made this work possible.
+
+\begin{thebibliography}{99}
+
+\bibitem{ch25}
+G.~Cheong and Y.~Huang, The cokernel of a polynomial push-forward of a random integral matrix with
+concentrated residue, \emph{Math.\ Proc.\ Cambridge Philos.\ Soc.} \textbf{178} (2025), no.~2, 229--257,
+\href{https://doi.org/10.1017/S0305004125000064}{doi:10.1017/S0305004125000064}.
+
+\bibitem{cls23}
+G.~Cheong, Y.~Liang, and M.~Strand, Polynomial equations for matrices over integers modulo a prime power
+and the cokernel of a random matrix, \emph{Linear Algebra Appl.} \textbf{677} (2023), 1--30,
+\href{https://doi.org/10.1016/j.laa.2023.07.031}{doi:10.1016/j.laa.2023.07.031}.
+
+\bibitem{lean4}
+L.~de Moura and S.~Ullrich, The Lean 4 theorem prover and programming language, in
+\emph{Automated Deduction -- CADE 28}, Lecture Notes in Comput.\ Sci., Vol.~12699, Springer, 2021,
+pp.~625--635.
+
+\bibitem{fh58}
+N.~J.~Fine and I.~N.~Herstein, The probability that a matrix be nilpotent, \emph{Illinois J.\ Math.}
+\textbf{2} (1958), 499--504.
+
+\bibitem{hoffmann}
+D.~W.~Hoffmann, Levels of rings -- a survey, in \emph{Algebra, Logic and Number Theory}, Banach
+Center Publ.\ \textbf{108} (2016), 105--131.
+
+\bibitem{lo17}
+S.~Li and Y.~Ouyang, Counting the solutions of $\lambda_1x_1^{k_1}+\cdots+\lambda_tx_t^{k_t}\equiv c\bmod n$,
+\emph{J. Number Theory} \textbf{187} (2018), 41--65,
+\href{https://doi.org/10.1016/j.jnt.2017.10.017}{doi:10.1016/j.jnt.2017.10.017}.
+
+\bibitem{ln97}
+R.~Lidl and H.~Niederreiter, \emph{Finite Fields}, 2nd edition, Encyclopedia Math.\ Appl., Vol.~20,
+Cambridge University Press, 1997.
+
+\bibitem{mathlib}
+The mathlib Community, The Lean mathematical library, in \emph{Proceedings of the 9th ACM SIGPLAN
+International Conference on Certified Programs and Proofs (CPP 2020)}, ACM, 2020, pp.~367--381.
+
+\bibitem{nz}
+I.~Niven, H.~S.~Zuckerman, and H.~L.~Montgomery, \emph{An Introduction to the Theory of Numbers},
+5th edition, Wiley, 1991.
+
+\bibitem{oeis}
+OEIS Foundation Inc., \emph{The On-Line Encyclopedia of Integer Sequences}, \url{https://oeis.org}.
+
+\bibitem{rs10}
+H.~N.~Ramaswamy and R.~Siddaramu, On the Stufe, unit Stufe and Pythagoras number of the ring of
+integers modulo $n$, \emph{Adv.\ Stud.\ Contemp.\ Math.\ (Kyungshang)} \textbf{20} (2010), 373--388.
+
+\bibitem{sk15}
+J.~S\'andor and L.~I.~Kov\'acs, On certain upper bounds for the sum of divisors function $\sigma(n)$,
+\emph{Acta Univ.\ Sapientiae Math.} \textbf{7} (2015), no.~2, 265--277,
+\href{https://doi.org/10.1515/ausm-2015-0018}{doi:10.1515/ausm-2015-0018}.
+
+\bibitem{handbook}
+J.~S\'andor, D.~S.~Mitrinovi\'c, and B.~Crstici, \emph{Handbook of Number Theory I}, Springer, 2006
+(first edition Kluwer, 1995).
+
+\bibitem{scheucher}
+M.~Scheucher, On the formula of A087726(n), note linked from OEIS \seqnum{A087726}, 2015,
+\url{https://oeis.org/A087726/a087726_4.pdf}.
+
+\end{thebibliography}
+
+\bigskip
+\hrule
+\bigskip
+
+\noindent 2020 {\it Mathematics Subject Classification}: Primary 11A07; Secondary 11D79, 15B33, 05A15, 03B35.
+
+\noindent \emph{Keywords:} OEIS conjecture, congruence, square-zero matrix, nilpotent matrix, sum of
+cubes, Hensel lifting, functional graph, level of a ring, formal verification, Lean.
+
+\bigskip
+\hrule
+\bigskip
+
+\noindent\raggedright (Concerned with sequences \seqnum{A008578}, \seqnum{A066498}, \seqnum{A087412},
+\seqnum{A087726}, \seqnum{A088232}, \seqnum{A216971}, \seqnum{A227781}, \seqnum{A254073},
+\seqnum{A276919}, \seqnum{A316584}, and \seqnum{A316586}.)
+
+\bigskip
+\hrule
+\bigskip
+
+\end{document}

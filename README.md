@@ -61,3 +61,7 @@ python3 scripts/verify.py
 cd paper
 pdflatex paper.tex && pdflatex paper.tex
 ```
+
+## Earlier version
+
+[`previous-version/`](previous-version/) contains the earlier version of the paper and its proofs (A087726, A087412, A216971, A227781, A008578 and the sums of cubes), as a separate Lean project.
