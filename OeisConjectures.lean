@@ -1,3 +1,6 @@
 import OeisConjectures.A087412
 import OeisConjectures.CubeSums
 import OeisConjectures.A227784
+import OeisConjectures.A367175
+import OeisConjectures.A277548
+import OeisConjectures.A334386

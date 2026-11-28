@@ -5,6 +5,9 @@ Usage: python3 verify.py
 from itertools import product
 from math import gcd
 from sympy import isprime
+import itertools
+import sys
+from math import isqrt
 
 def A087412(E=7):
     for e in range(2, E+1):
@@ -80,5 +83,101 @@ def check_a227784(N):
     print(f"A227784: ok for n <= {N}")
 
 
+def sigma(n):
+    s, i = 0, 1
+    while i * i <= n:
+        if n % i == 0:
+            s += i
+            if i * i != n:
+                s += n // i
+        i += 1
+    return s
+
+
+
+# A367175: a(k) | sigma(k) iff k in {1,2,3,6,14,15,35}
+def check_a367175(N):
+    spf = list(range(N + 1))
+    for i in range(2, isqrt(N) + 1):
+        if spf[i] == i:
+            for j in range(i * i, N + 1, i):
+                if spf[j] == j:
+                    spf[j] = i
+    sig = [0] * (N + 1)
+    for d in range(1, N + 1):
+        for m in range(d, N + 1, d):
+            sig[m] += d
+    found = []
+    for k in range(1, N + 1):
+        s, m = 0, k
+        while m > 1:
+            p = spf[m]
+            s += p
+            while m % p == 0:
+                m //= p
+        a = sig[k] - 2 * s
+        if sig[k] % a == 0:
+            found.append(k)
+    assert found == [1, 2, 3, 6, 14, 15, 35], found
+    print(f"A367175: ok for k <= {N}")
+
+
+# A277548: a(n) = 4n iff base-5 digits of n are 0/1
+def check_a277548(X):
+    def term(k):
+        while k % 5 == 0:
+            k //= 5
+        return k % 5 == 4
+
+    def digits01(n):
+        while n:
+            if n % 5 > 1:
+                return False
+            n //= 5
+        return True
+
+    n = 0
+    for k in range(1, X + 1):
+        if term(k):
+            n += 1
+            assert (k == 4 * n) == digits01(n), n
+    print(f"A277548: ok for a(n) <= {X}")
+
+
+
+# A334386: equilateral triangles in the tetrahedral grid touching all faces
+def a334386(n):
+    pts = [p for p in itertools.product(range(n), repeat=4) if sum(p) == n - 1]
+
+    def d2(p, q):
+        return sum((x - y) ** 2 for x, y in zip(p, q))
+
+    cnt = fix = 0
+    for i, p in enumerate(pts):
+        for j in range(i + 1, len(pts)):
+            q = pts[j]
+            d = d2(p, q)
+            for r in pts[j + 1:]:
+                if d2(p, r) == d and d2(q, r) == d and all(
+                        p[c] == 0 or q[c] == 0 or r[c] == 0 for c in range(4)):
+                    cnt += 1
+                    T = {p, q, r}
+                    if {(x[2], x[0], x[1], x[3]) for x in T} == T:
+                        fix += 1
+    return cnt, fix
+
+
+def check_a334386(N):
+    data = [0, 0, 4, 8, 12, 16, 32, 36, 28, 32, 60, 100, 80, 84, 64, 80, 96, 88]
+    for n in range(1, N + 1):
+        c, f = a334386(n)
+        assert c == data[n], n
+        assert f == n - 1, n
+        assert (c - 4 * (n - 1)) % 12 == 0, n
+    print(f"A334386: ok for n <= {N}")
+
+
+
 if __name__ == "__main__":
     A087412(); cube_sums(); check_a227784(1000)
+    check_a367175(10 ** 5); check_a277548(2 * 10 ** 5); check_a334386(10)

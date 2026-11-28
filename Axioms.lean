@@ -10,3 +10,6 @@ import OeisConjectures
 #print axioms A227784.level_eq_fifteen_iff
 #print axioms A227784.level_eq_seven_iff
 #print axioms A227784.level_le_four
+#print axioms A367175.main_sigma
+#print axioms A277548.main
+#print axioms A334386.main

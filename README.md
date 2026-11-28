@@ -1,8 +1,8 @@
-# Sums of Cubes and Fourth Powers Modulo n: Three Conjectures from the OEIS
+# Sums of Cubes and Fourth Powers Modulo n, and Other Conjectures from the OEIS
 
 Lean 4 formalization and numerical checks for the paper
 
-> Shounak Das, *Sums of Cubes and Fourth Powers Modulo n: Three Conjectures from the OEIS*.
+> Shounak Das, *Sums of Cubes and Fourth Powers Modulo n, and Other Conjectures from the OEIS*.
 
 The paper source and PDF are in [`paper/`](paper/).
 
@@ -13,6 +13,9 @@ The paper source and PDF are in [`paper/`](paper/).
 | `OeisConjectures/CubeSums.lean` | [A254073](https://oeis.org/A254073), [A276919](https://oeis.org/A276919), [A087412](https://oeis.org/A087412) | `S m n = n^(m-1) ↔ ¬ 3 ∣ φ n` for `m = 2, 3, 4`; `S 3 p ≠ p^2` for primes `p ≡ 1 (mod 3)` |
 | `OeisConjectures/A087412.lean` | [A087412](https://oeis.org/A087412) | `card_solutions`: `x^3 + y^3 ≡ 1 (mod 3^e)` has `2·3^e` solutions for `e ≥ 2` |
 | `OeisConjectures/A227784.lean` | [A227784](https://oeis.org/A227784) | `level_eq_fifteen_iff`, `level_eq_seven_iff`, `level_le_four` (least number of fourth powers summing to −1 mod n; typo in the entry corrected) |
+| `OeisConjectures/A367175.lean` | [A367175](https://oeis.org/A367175) | `main_sigma`: `a k ∣ σ k ↔ k ∈ {1, 2, 3, 6, 14, 15, 35}` |
+| `OeisConjectures/A277548.lean` | [A277548](https://oeis.org/A277548) | `main`: `a n = 4n ↔` all base-5 digits of `n` are 0 or 1 |
+| `OeisConjectures/A334386.lean` | [A334386](https://oeis.org/A334386) | `main`: `a n ≡ 4(n−1) (mod 12)` |
 
 The formal proofs contain no `sorry`. Every main theorem depends only on Lean's three standard
 axioms (`propext`, `Classical.choice`, `Quot.sound`); `Axioms.lean` prints this for each one.

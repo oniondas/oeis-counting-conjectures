@@ -57,7 +57,7 @@ urlcolor=webbrown]{hyperref}
   belowskip=1em,
   literate={↔}{{$\leftrightarrow$}}1 {∣}{{$\mid$}}1 {Ω}{{$\Omega$}}1 {σ}{{$\sigma$}}1
            {≤}{{$\le$}}1 {≠}{{$\ne$}}1 {∨}{{$\vee$}}1 {ℕ}{{$\mathbb{N}$}}1 {∑}{{$\Sigma$}}1
-           {×}{{$\times$}}1 {²}{{$^2$}}1 {ℤ}{{$\mathbb{Z}$}}1 {φ}{{$\varphi$}}1 {¬}{{$\neg$}}1 {→}{{$\to$}}1
+           {×}{{$\times$}}1 {²}{{$^2$}}1 {ℤ}{{$\mathbb{Z}$}}1 {φ}{{$\varphi$}}1 {¬}{{$\neg$}}1 {→}{{$\to$}}1 {∈}{{$\in$}}1 {≥}{{$\ge$}}1 {⁴}{{$^4$}}1 {₀}{{$_0$}}1 {↪}{{$\hookrightarrow$}}1 {∀}{{$\forall$}}1 {∃}{{$\exists$}}1 {∧}{{$\wedge$}}1 {⊆}{{$\subseteq$}}1 {ρ}{{$\rho$}}1
 }
 
 \begin{document}
@@ -65,9 +65,9 @@ urlcolor=webbrown]{hyperref}
 % The journal inserts its logo here.
 
 \begin{center}
-\vskip 1cm{\LARGE\bf Sums of Cubes and Fourth Powers Modulo $n$:\\
+\vskip 1cm{\LARGE\bf Sums of Cubes and Fourth Powers Modulo $n$,\\
 \vskip .1in
-Three Conjectures from the OEIS}
+and Other Conjectures from the OEIS}
 \vskip 1cm
 \large
 Shounak Das\\
@@ -81,7 +81,7 @@ India\\
 \vskip .2 in
 
 \begin{abstract}
-We settle three conjectures recorded in the On-Line Encyclopedia of Integer Sequences (OEIS) about sums
+We settle several conjectures recorded in the On-Line Encyclopedia of Integer Sequences (OEIS). The main ones concern sums
 of powers modulo $n$. Let $S_m(n)$ be the number of solutions of $x_1^3+\dots+x_m^3\equiv 1\pmod n$. For
 $m\in\{2,3,4\}$ we prove that $S_m(n)=n^{m-1}$ if and only if $3\nmid\varphi(n)$. This proves both
 conjectures of M.~Marcus in \seqnum{A254073} and his conjecture in \seqnum{A276919}, together with its
@@ -89,8 +89,13 @@ converse. The proof combines Hensel lifting, an exact count at powers of $3$, an
 showing that $3\mid S_m(p)$ for every prime $p\equiv 1\pmod 3$. We also determine the least number
 $a(n)$ of fourth powers in $\Z/n\Z$ whose sum is $-1$: $a(n)=15$ if $16\mid n$, $a(n)=7$ if
 $n\equiv 8\pmod{16}$, and $a(n)\le 4$ otherwise. This proves the conjecture in \seqnum{A227784}, whose
-first case contains a typo that we correct. All main theorems have been formally verified in the Lean~4
-proof assistant with the Mathlib library.
+first case contains a typo that we correct. Finally, we prove three further conjectures: the signed divisor
+sum $\sum_{d\mid k}(-1)^{[d\text{ prime}]}d$ divides $\sigma(k)$ exactly for $k\in\{1,2,3,6,14,15,35\}$
+(\seqnum{A367175}); the $n$-th number whose last nonzero base-$5$ digit is $4$ equals $4n$ if and only if
+the base-$5$ digits of $n$ are all $0$ or $1$, and similarly in every base (\seqnum{A277548}); and the
+number of equilateral triangles in the tetrahedral grid with $n$ points per side that touch all four faces
+is congruent to $4(n-1)$ modulo $12$ (\seqnum{A334386}). All main theorems have been formally verified in
+the Lean~4 proof assistant with the Mathlib library.
 \end{abstract}
 
 %=====================================================================
@@ -100,7 +105,7 @@ proof assistant with the Mathlib library.
 The On-Line Encyclopedia of Integer Sequences (OEIS) \cite{oeis} records many statements marked
 ``Conjecture''. Usually these are patterns that the contributors checked numerically but did not prove.
 A large group of them concerns the number of solutions of a polynomial congruence modulo $n$. In this
-paper we settle three such conjectures, about sums of cubes and sums of fourth powers. Both proofs follow
+paper we settle several conjectures. The main ones are of this kind, about sums of cubes and sums of fourth powers, and both proofs follow
 the same plan:
 \begin{enumerate}[label=(\roman*)]
 \item the Chinese remainder theorem reduces the question to prime powers $p^k$;
@@ -131,8 +136,21 @@ this is a typo for $16\mid n$, and the statement as printed is false at $n=9$. T
 fourth-power analogue of the level of $\Z/n\Z$ (\seqnum{A227781}), which we discuss in
 Remark~\ref{rem:level}.
 
-\textbf{Formal verification.} Theorems~\ref{thm:msum} and~\ref{thm:fourth} have been formalized in
-Lean~4 \cite{lean4} with the Mathlib library \cite{mathlib}. The formal proofs contain no unproved
+\textbf{Three further conjectures (Sections~\ref{sec:signed}--\ref{sec:tri}).} The last three sections
+prove conjectures of a different kind, each by a short exact identity or a symmetry argument. For the
+signed divisor sum $a(k)=\sum_{d\mid k}(-1)^{[d\text{ prime}]}d$ (\seqnum{A367175}) we show that
+$a(k)\mid\sigma(k)$ exactly for $k\in\{1,2,3,6,14,15,35\}$ (Theorem~\ref{thm:367175}). For the numbers
+whose last nonzero base-$5$ digit is $4$ (\seqnum{A277548}) we prove D.~A.~Corneth's conjecture that the
+$n$-th one is $4n$ exactly when $n$ has only digits $0$ and $1$ (Theorem~\ref{thm:277548}), from an exact
+counting identity that works in every base (Theorem~\ref{thm:baseb}). For the equilateral triangles in a
+tetrahedral grid that touch all four faces (\seqnum{A334386}) we prove P.~Kagey's conjecture
+$a(n)\equiv 4(n-1)\pmod{12}$ (Theorem~\ref{thm:334386}) by letting the rotations of the tetrahedron act on the
+triangles. We also correct an example in \seqnum{A334386}. Proofs of the conjectures in
+\seqnum{A367175}, \seqnum{A277548} and \seqnum{A334386} were posted independently by others while this
+paper was being prepared; see the remarks at the end of those sections.
+
+\textbf{Formal verification.} All main theorems have been formalized in Lean~4 \cite{lean4} with the
+Mathlib library \cite{mathlib}. The formal proofs contain no unproved
 steps. Section~\ref{sec:lean} lists the formal statements and the numerical checks.
 
 \textbf{What is new.} The ingredients are classical: cubing permutes $\F_q$ when $3\nmid q-1$
@@ -159,6 +177,9 @@ Sequence & Statement & Result \\
 \seqnum{A087412} & $\#\{x^3+y^3\equiv 1 \bmod n\} = n$ iff $3\nmid\varphi(n)$ & Cor.~\ref{cor:msum} \\
 \seqnum{A227784} & least $s$ with $-1$ a sum of $s$ fourth powers mod $n$: & Thm.~\ref{thm:fourth} \\
  & \quad $15$ iff $16\mid n$; $7$ iff $n\equiv 8 \pmod{16}$; else $\le 4$ & \\
+\seqnum{A367175} & $a(k)\mid\sigma(k)$ iff $k\in\{1,2,3,6,14,15,35\}$ & Thm.~\ref{thm:367175} \\
+\seqnum{A277548} & $a(n)=4n$ iff the base-$5$ digits of $n$ are $0$ or $1$ & Thm.~\ref{thm:277548} \\
+\seqnum{A334386} & $a(n)\equiv 4(n-1)\pmod{12}$ & Thm.~\ref{thm:334386} \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -166,7 +187,9 @@ Sequence & Statement & Result \\
 \medskip
 
 \textbf{Notation.} Throughout, $p$ denotes a prime. We write $\varphi(n)$ for Euler's function,
-$\F_p$ for the field with $p$ elements, and $p^k\,\|\,n$ when $p^k\mid n$ but $p^{k+1}\nmid n$.
+$\sigma(n)$ for the sum of divisors, $v_p(m)$ for the exponent of $p$ in $m$, $\F_p$ for the field with $p$
+elements, $p^k\,\|\,n$ when $p^k\mid n$ but $p^{k+1}\nmid n$, and $[P]$ for $1$ if the statement $P$ is true
+and $0$ otherwise. Each section uses $a(n)$ for the sequence it studies.
 
 %=====================================================================
 \section{Sums of cubes modulo \texorpdfstring{$n$}{n}}\label{sec:cubes}
@@ -526,12 +549,258 @@ Theorem~\ref{thm:fourth} stated anywhere. The public repository of formal OEIS p
 contains only a disproof of the conjecture as printed (at $n=9$), not a proof of the corrected statement.
 \end{remark}
 
+\section{Divisor sums with the prime divisors negated}\label{sec:signed}
+%=====================================================================
+
+Let $a(k)=\sum_{d\mid k}(-1)^{[d\text{ prime}]}\,d$, so that $a(k)$ is the sum of the divisors of $k$ with the
+prime divisors subtracted instead of added (\seqnum{A367175}). The sequence begins
+$1,-1,-2,3,-4,2,-6,11,\dots$. Let $s(k)$ be the sum of the distinct prime factors of $k$
+(\seqnum{A008472}). The prime divisors of $k$ are exactly its distinct prime factors, so
+\begin{equation}\label{eq:as}
+a(k)=\sigma(k)-2s(k).
+\end{equation}
+
+\begin{theorem}\label{thm:367175}
+For $k\ge 1$, $a(k)$ divides $\sigma(k)$ if and only if $k\in\{1,2,3,6,14,15,35\}$.
+\end{theorem}
+
+\begin{lemma}\label{lem:size}
+\begin{enumerate}[label=(\alph*)]
+\item $a(k)\mid\sigma(k)$ if and only if $a(k)\mid 2s(k)$.
+\item If $k>1$ and $\sigma(k)>4s(k)$, then $a(k)\nmid\sigma(k)$.
+\item $s(m)\le m$ for every $m\ge 1$, and $s(pm)\le p+s(m)$ for every prime $p$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) follows from \eqref{eq:as}. For (b), $a(k)=\sigma(k)-2s(k)>2s(k)>0$, and a positive integer does not
+divide a smaller positive integer, so $a(k)\nmid 2s(k)$; now use (a). For (c), a sum of integers that are
+all at least $2$ is at most their product, and the product of the distinct primes of $m$ divides $m$. The
+primes of $pm$ are $p$ and the primes of $m$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:367175}]
+A direct computation for $k\le 50$ gives exactly the seven listed values; for example
+$a(14)=1-2-7+14=6\mid 24=\sigma(14)$, $a(15)=8\mid 24$ and $a(35)=24\mid 48$. Let $k>50$.
+
+\emph{$k$ prime.} Then $a(k)=1-k$ and $2s(k)=2k=2(k-1)+2$, so $a(k)\mid 2s(k)$ forces $(k-1)\mid 2$,
+which is impossible.
+
+\emph{$k$ composite.} Let $p$ be the smallest prime factor of $k$ and $k=pm$, so $p\le m$. Since $1$, $m$
+and $k$ are distinct divisors, $\sigma(k)\ge 1+m+pm$, and $s(k)\le p+m$ by Lemma~\ref{lem:size}(c).
+\begin{itemize}
+\item If $p\ge 7$, then $m(p-3)\ge p(p-3)\ge 4p$, so $1+m+pm>4(p+m)$ and $\sigma(k)>4s(k)$.
+\item If $p=5$, then $m\ge 11$ and $1+6m>20+4m$, so again $\sigma(k)>4s(k)$.
+\item If $p\in\{2,3\}$ and $m=q$ is prime, then $\sigma(k)=(p+1)(q+1)$ and $s(k)=p+q$. For $p=2$ we get
+$a(k)=q-1$ and $2s(k)=2(q-1)+6$, so $a(k)\mid 2s(k)$ forces $q\le 7$ and $k\le 14$. For $p=3$ we get
+$a(k)=2q-2$ and $2s(k)=(2q-2)+8$, which forces $q\le 5$ and $k\le 15$. Both contradict $k>50$.
+\item If $p\in\{2,3\}$ and $m$ is composite, let $q$ be the smallest prime factor of $m$ and $m=qr$, so
+$p\le q\le r$, $\sigma(k)\ge 1+qr+pqr$ and $s(k)\le p+q+r$. For $p=3$ we need $4qr+1>12+4q+4r$, that is
+$4(q-1)(r-1)>15$, which holds since $q,r\ge 3$. For $p=2$ we need $3qr+1>8+4q+4r$. This holds if
+$q\ge 4$, since then $3qr-4q-4r\ge q(3r-4)-4r\ge 8r-16\ge 16$. If $q=2$ then $r\ge 13$ (as $4r>50$) and
+$6r+1>16+4r$; if $q=3$ then $r\ge 9$ and $9r+1>20+4r$.
+\end{itemize}
+In the last three cases $\sigma(k)>4s(k)$, and Lemma~\ref{lem:size}(b) finishes the proof.
+\end{proof}
+
+\begin{remark}
+The proof shows a little more: the only composite $k$ with $\sigma(k)\le 4s(k)$ are $4$, $35$, and some
+numbers of the form $2q$ and $3q$ with $q$ prime. We checked Theorem~\ref{thm:367175} numerically for
+$k\le 10^6$.
+\end{remark}
+
+\begin{remark}[Independent work]
+While this paper was being prepared, two proofs of Theorem~\ref{thm:367175}, formalized in Lean, were posted as unmerged pull requests to the open-math-agents repository of OEIS conjectures \cite{oma367175a,oma367175b}. Our proof was found independently.
+\end{remark}
+
+%=====================================================================
+\section{The last nonzero digit}\label{sec:digits}
+%=====================================================================
+
+Let $a(1)<a(2)<\cdots$ be the positive integers whose last nonzero base-$5$ digit is $4$; equivalently,
+$k/5^{v_5(k)}\equiv 4\pmod 5$ (\seqnum{A277548}). The sequence begins $4,9,14,19,20,24,\dots$. For
+$x\ge 0$ let $C(x)$ be the number of terms that are at most $x$, let $s_5(x)$ be the sum of the base-$5$
+digits of $x$, and let $N_4(x)$ be the number of base-$5$ digits of $x$ equal to $4$.
+
+\begin{lemma}\label{lem:count}
+For every $x\ge 0$,
+\begin{equation}\label{eq:count}
+4\,C(x)+s_5(x)=x+4\,N_4(x).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Induction on $x$; the case $x=0$ is clear. Write $x=5y+d$ with $0\le d\le 4$ and $y<x$. A term $k\le x$
+either ends in the digit $4$, or ends in $0$ and then $k=5k'$ with $k'$ a term and $k'\le y$. The numbers
+$k\le x$ with $k\equiv 4\pmod 5$ number $y+[d=4]$. Hence $C(x)=C(y)+y+[d=4]$. Also $s_5(x)=s_5(y)+d$ and
+$N_4(x)=N_4(y)+[d=4]$. Substituting these and the induction hypothesis $4C(y)+s_5(y)=y+4N_4(y)$ into
+\eqref{eq:count} gives $4y+4[d=4]+d+y+4N_4(y)=5y+d+4N_4(y)+4[d=4]$, which is true.
+\end{proof}
+
+\begin{theorem}\label{thm:277548}
+For $n\ge 1$, $a(n)=4n$ if and only if every base-$5$ digit of $n$ is $0$ or $1$.
+\end{theorem}
+
+\begin{proof}
+Each digit $4$ contributes $4$ to $s_5(x)$, so $s_5(x)\ge 4N_4(x)$, with equality if and only if every digit
+of $x$ is $0$ or $4$. By \eqref{eq:count}, $C(x)\le x/4$, with equality if and only if every digit of $x$ is
+$0$ or $4$.
+
+Next, all digits of $4n$ lie in $\{0,4\}$ if and only if all digits of $n$ lie in $\{0,1\}$. Indeed, if the
+digits of $n$ are $0$ and $1$, multiplying by $4$ produces no carries. Conversely, $4n\equiv -n\pmod 5$, so
+the last digit of $4n$ is $0$ or $4$ only if $n\equiv 0$ or $1\pmod 5$; in that case $\lfloor 4n/5\rfloor=
+4\lfloor n/5\rfloor$, and we conclude by induction.
+
+If $a(n)=4n$, then exactly $n$ terms are at most $4n$, so $C(4n)=n$ and the digits of $4n$ lie in $\{0,4\}$;
+hence the digits of $n$ lie in $\{0,1\}$. Conversely, if the digits of $n\ge 1$ lie in $\{0,1\}$, then the
+digits of $4n$ lie in $\{0,4\}$, so $C(4n)=n$, and $4n$ is a term because its last nonzero digit is $4$.
+Therefore $4n$ is the $n$-th term.
+\end{proof}
+
+The same argument works in every base. Fix $b\ge 2$, let $a_b(1)<a_b(2)<\cdots$ be the positive integers
+whose last nonzero base-$b$ digit is $b-1$, let $C_b(x)$ count those that are at most $x$, and let $s_b(x)$
+and $N_{b-1}(x)$ be the base-$b$ digit sum of $x$ and the number of its digits equal to $b-1$.
+
+\begin{theorem}\label{thm:baseb}
+For every $x\ge 0$, $(b-1)C_b(x)+s_b(x)=x+(b-1)N_{b-1}(x)$. Consequently, for $n\ge 1$, $a_b(n)=(b-1)n$ if
+and only if every base-$b$ digit of $n$ is $0$ or $1$.
+\end{theorem}
+
+\begin{proof}
+Replace $5$ by $b$ and $4$ by $b-1$ in the proofs of Lemma~\ref{lem:count} and Theorem~\ref{thm:277548}.
+For the digit step, note that $(b-1)n\equiv -n\pmod b$ and that $\lfloor (b-1)n/b\rfloor=(b-1)\lfloor n/b
+\rfloor$ when $n\bmod b\in\{0,1\}$.
+\end{proof}
+
+For $b=2$ every positive integer is a term and every $n$ has binary digits $0$ and $1$, so the statement is
+trivial; for $b=5$ it is Theorem~\ref{thm:277548}. Identity~\eqref{eq:count} is a relative of Legendre's
+formula $v_p(x!)=(x-s_p(x))/(p-1)$. We checked Theorem~\ref{thm:277548} numerically for all $n$ with
+$4n\le 2\cdot 10^6$.
+
+%=====================================================================
+\begin{remark}[Independent work]
+While this paper was being prepared, a proof of Theorem~\ref{thm:277548}, formalized in Lean, was posted as an unmerged pull request to the open-math-agents repository \cite{oma277548}. Our proof and the extension to every base (Theorem~\ref{thm:baseb}) were found independently.
+\end{remark}
+
+%=====================================================================
+\section{Equilateral triangles in a tetrahedral grid}\label{sec:tri}
+%=====================================================================
+
+We realize the regular tetrahedron as the standard simplex in $\mathbb{R}^4$. For $n\ge 1$ let
+\[
+P_n=\{x=(x_1,x_2,x_3,x_4)\in\Z_{\ge 0}^4 : x_1+x_2+x_3+x_4=n-1\}.
+\]
+These are the points of the tetrahedral grid with $n$ points on each edge, and Euclidean distance in
+$\mathbb{R}^4$ is (a multiple of) the distance in the tetrahedron. The four faces are $F_i=\{x_i=0\}$. Let
+$\mathcal{T}_n$ be the set of $3$-element subsets $T\subseteq P_n$ whose three points form an equilateral
+triangle and which touch every face, that is, $T\cap F_i\ne\emptyset$ for $i=1,2,3,4$. Then
+$a(n)=|\mathcal{T}_n|$ is \seqnum{A334386}; the sequence begins $0,0,4,8,12,16,32,36,28,\dots$ for
+$n=0,1,2,\dots$.
+
+\begin{theorem}\label{thm:334386}
+For every $n\ge 1$, $a(n)\equiv 4(n-1)\pmod{12}$.
+\end{theorem}
+
+The symmetric group $S_4$ acts on $\mathbb{R}^4$ by permuting coordinates, $(\pi x)_{\pi(i)}=x_i$. Each
+$\pi$ is an isometry that maps $P_n$ onto itself and $F_i$ onto $F_{\pi(i)}$, so $S_4$ acts on
+$\mathcal{T}_n$. We use two subgroups: the Klein group $V=\{e,(12)(34),(13)(24),(14)(23)\}$, whose
+elements act as half-turns of the tetrahedron, and $C=\langle\rho\rangle$ with $\rho=(123)$.
+
+We use one elementary fact twice: three distinct collinear points never form an equilateral triangle, because
+one of the three distances is the sum of the other two.
+
+\begin{lemma}\label{lem:half}
+No equilateral triangle with vertices in $P_n$ is mapped onto itself by a nonidentity element of $V$.
+\end{lemma}
+
+\begin{proof}
+Conjugating by a coordinate permutation, it suffices to treat $\tau=(12)(34)$. Suppose $\tau T=T$ for an
+equilateral triangle $T$. Since $\tau$ has order $2$, it fixes at least one vertex $u$ of $T$, so
+$u=(s,s,t,t)$. If $\tau$ fixed a second vertex, it would fix all three, and the three vertices would lie on
+the line $\{x_1=x_2,\ x_3=x_4\}$ of the hyperplane $\sum x_i=n-1$, which is impossible. So the other vertices
+are $v=(a,b,c,d)$ and $\tau v=(b,a,d,c)$ with $v\ne\tau v$. Put
+\[
+X=2s-a-b,\qquad Y=a-b,\qquad Z=c-d .
+\]
+Since $2s+2t=a+b+c+d$, we have $2t-c-d=-X$. Then $s-a=(X-Y)/2$, $s-b=(X+Y)/2$, $t-c=-(X+Z)/2$ and
+$t-d=-(X-Z)/2$, so
+\[
+|u-v|^2=\tfrac14\bigl((X-Y)^2+(X+Y)^2+(X+Z)^2+(X-Z)^2\bigr)=X^2+\tfrac12(Y^2+Z^2),
+\]
+while $|v-\tau v|^2=2Y^2+2Z^2$. The triangle is equilateral, so these are equal, that is,
+\begin{equation}\label{eq:descent}
+2X^2=3(Y^2+Z^2).
+\end{equation}
+We claim that \eqref{eq:descent} has no integer solution other than $X=Y=Z=0$. If it had one, take a nonzero
+solution with $|X|+|Y|+|Z|$ minimal. Then $3\mid X$, so $9\mid 2X^2$ and $3\mid Y^2+Z^2$. Squares are $0$ or
+$1$ modulo $3$, so $3\mid Y$ and $3\mid Z$. Then $(X/3,Y/3,Z/3)$ is a smaller nonzero solution, a
+contradiction. Hence $Y=Z=0$, so $v=\tau v$, a contradiction.
+\end{proof}
+
+\begin{lemma}\label{lem:rot}
+For $n\ge 1$, exactly $n-1$ elements of $\mathcal{T}_n$ are mapped onto themselves by $\rho=(123)$.
+\end{lemma}
+
+\begin{proof}
+For $n=1$, $P_1$ has one point and $\mathcal{T}_1=\emptyset$. Let $n\ge 2$. Let $B$ be the set of points
+$v=(v_1,v_2,v_3,0)\in P_n$ with $v_1v_2v_3=0$; these are the grid points on the boundary of the face $F_4$, so
+$|B|=3(n-1)$. The rotation $\rho$ permutes $B$ and has no fixed point in $B$, since $\rho v=v$ would force
+$v_1=v_2=v_3=0$, while $v_1+v_2+v_3=n-1\ge 1$. So $B$ splits into $n-1$ orbits $\{v,\rho v,\rho^2v\}$ of size
+$3$. We show that these orbits are exactly the elements of $\mathcal{T}_n$ fixed by $\rho$.
+
+Each orbit $T=\{v,\rho v,\rho^2v\}$ with $v\in B$ is an equilateral triangle, because $\rho$ is an isometry
+of order $3$: $|v-\rho v|=|\rho v-\rho^2v|=|\rho^2v-v|$. It lies in $F_4$, and if $v_i=0$ with
+$i\le 3$, then $\rho v$ and $\rho^2v$ have a zero in the positions $\rho(i)$ and $\rho^2(i)$. So $T$ meets
+$F_1$, $F_2$, $F_3$ and $F_4$, and $T\in\mathcal{T}_n$ with $\rho T=T$.
+
+Conversely, let $T\in\mathcal{T}_n$ with $\rho T=T$. The permutation that $\rho$ induces on the three
+vertices has order dividing $3$. If it were trivial, all vertices would lie on the line
+$\{x_1=x_2=x_3\}$, which is impossible. So $T=\{v,\rho v,\rho^2v\}$ for any vertex $v$. The three vertices
+have the same fourth coordinate, and $T$ meets $F_4$, so this coordinate is $0$. Since $T$ meets $F_1$, some
+vertex has a zero among its first three coordinates; taking $v$ to be that vertex, $v\in B$ and $T$ is the
+$\rho$-orbit of $v$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:334386}]
+By Lemma~\ref{lem:half}, $V$ acts on $\mathcal{T}_n$ with trivial stabilizers, so every orbit has $4$ elements
+and $4\mid a(n)$. The group $C$ has order $3$, so its orbits have $1$ or $3$ elements, and the orbits of size
+$1$ are the fixed triangles. By Lemma~\ref{lem:rot}, $a(n)\equiv n-1\pmod 3$. Since $4(n-1)\equiv 0\pmod 4$
+and $4(n-1)\equiv n-1\pmod 3$, the Chinese remainder theorem gives $a(n)\equiv 4(n-1)\pmod{12}$.
+\end{proof}
+
+\begin{remark}
+The argument gives more. A triangle fixed by two different subgroups of order $3$ of the rotation group $A_4$
+would be fixed by all of $A_4$, hence by $V$, which Lemma~\ref{lem:half} excludes. So the triangles fixed by
+some rotation of order $3$ number exactly $4(n-1)$, they form $n-1$ orbits of size $4$ under $A_4$, and all
+other $A_4$-orbits have size $12$. The comment ``$a(n)\ge 4(n-1)$'' in the entry is the first half of this
+statement, and the comment ``$a(n)$ is divisible by $4$'' is Lemma~\ref{lem:half}. Lemma~\ref{lem:half} uses
+nothing about the faces: no equilateral triangle in the grid is symmetric under a half-turn of the
+tetrahedron.
+\end{remark}
+
+We checked Theorem~\ref{thm:334386} by brute force for $n\le 17$, including the count in
+Lemma~\ref{lem:rot}; the values of $a(n)$ agree with the data of the entry.
+
+%=====================================================================
+\begin{remark}[Independent work]
+While this paper was being prepared, a proof of Theorem~\ref{thm:334386}, formalized in Lean, was posted as an unmerged pull request to the open-math-agents repository \cite{oma334386}. Our proof was found independently.
+\end{remark}
+
+\begin{remark}[A correction to the entry]
+The example in the entry lists, for $n=6$, four classes of triangles up to
+permutation of coordinates, of sizes $4$, $8$, $8$ and $8$, and a total of $28$. The fourth class, of the
+triangle with vertices $(0,0,\frac25,\frac35)$, $(0,\frac35,\frac25,0)$, $(\frac35,\frac15,0,\frac15)$, has
+$12$ elements, not $8$: its stabilizer in $S_4$ is $\{e,(24)\}$, because the third vertex is the only one
+whose coordinates are not a permutation of $(0,0,2,3)/5$. So the total is $4+8+8+12=32$, which agrees with
+$a(6)=32$ in the data of the entry.
+\end{remark}
+
 %=====================================================================
 \section{Formal verification and numerical checks}\label{sec:lean}
 %=====================================================================
 
-Theorems~\ref{thm:msum} and~\ref{thm:fourth} and Proposition~\ref{thm:cubes} have been formalized in
-Lean~4 \cite{lean4} (version 4.36) using the Mathlib library \cite{mathlib}. The formal proofs contain no
+Theorems~\ref{thm:msum}, \ref{thm:fourth}, \ref{thm:367175}, \ref{thm:277548} and~\ref{thm:334386} and
+Proposition~\ref{thm:cubes} have been formalized in Lean~4 \cite{lean4} (version 4.36) using the Mathlib library \cite{mathlib}. The formal proofs contain no
 unproved steps (no \texttt{sorry}). Each main theorem depends only on the three standard axioms of Lean's
 foundations (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}). Each formal statement is
 the OEIS conjecture as worded (with the typo in \seqnum{A227784} corrected), or the stronger theorem proved
@@ -560,12 +829,32 @@ theorem A227784.level_eq_seven_iff (n : ℕ) [NeZero n] :
     level n = 7 ↔ n % 16 = 8
 theorem A227784.level_le_four (n : ℕ) [NeZero n]
     (h16 : ¬ 16 ∣ n) (h8 : n % 16 ≠ 8) : level n ≤ 4
+
+-- a n = ∑ d ∈ n.divisors, if d.Prime then -d else d
+theorem A367175.main_sigma (k : ℕ) (hk : 1 ≤ k) :
+    a k ∣ (ArithmeticFunction.sigma 1 k : ℤ) ↔
+      k ∈ ({1, 2, 3, 6, 14, 15, 35} : Finset ℕ)
+
+-- P k := 0 < k ∧ k / 5 ^ multiplicity 5 k % 5 = 4,  a n := Nat.nth P (n - 1)
+theorem A277548.main (n : ℕ) (hn : 1 ≤ n) :
+    a n = 4 * n ↔ ∀ d ∈ Nat.digits 5 n, d ≤ 1
+
+-- pts n = {x : Fin 4 → ℕ | x 0 + x 1 + x 2 + x 3 = n - 1},
+-- a n = number of 3-subsets of pts n that are equilateral
+--       (equal squared distances in ℤ⁴) and meet every face {x i = 0}
+theorem A334386.main (n : ℕ) (hn : 1 ≤ n) : a n % 12 = 4 * (n - 1) % 12
 \end{lstlisting}
+
+The Lean proof of Theorem~\ref{thm:334386} follows Section~\ref{sec:tri} but avoids group theory: it uses
+that a finite set with two commuting involutions $f,g$ such that $f$, $g$ and $fg$ have no fixed points has
+cardinality divisible by $4$, and that a map $r$ with $r^3=\mathrm{id}$ has as many points as fixed points
+modulo $3$. The Lean definition of \seqnum{A334386} reproduces the first eight terms of the entry.
 
 Independently, a brute-force program recomputed each statement directly from the OEIS definitions:
 Theorem~\ref{thm:msum}(a),(b) for $m\in\{2,3,4\}$ and $n<300$, Lemma~\ref{lem:spow3} for $1\le m\le 6$,
 Lemma~\ref{lem:smod3} for $p<200$ and $m\le 5$, Proposition~\ref{thm:cubes} for $2\le e\le 7$, and
-Theorem~\ref{thm:fourth} for $n\le 1000$.
+Theorem~\ref{thm:fourth} for $n\le 1000$, Theorem~\ref{thm:367175} for $k\le 10^6$, Theorem~\ref{thm:277548}
+for $4n\le 2\cdot 10^6$, and Theorem~\ref{thm:334386} together with Lemma~\ref{lem:rot} for $n\le 17$.
 
 \section*{Acknowledgments}
 
@@ -605,6 +894,22 @@ Texts in Mathematics, Vol.~165, Springer, 1996.
 I.~Niven, H.~S.~Zuckerman, and H.~L.~Montgomery, \emph{An Introduction to the Theory of Numbers},
 5th edition, Wiley, 1991.
 
+\bibitem{oma367175a}
+A.~Barnett, Proof of the OEIS A367175 conjecture, pull request \#38137 to
+\url{https://github.com/lefttosolve2/open-math-agents}, November 28, 2026.
+
+\bibitem{oma367175b}
+J.~J.~Chen, Proof of the OEIS A367175 conjecture, pull request \#38827 to
+\url{https://github.com/lefttosolve2/open-math-agents}, November 28, 2026.
+
+\bibitem{oma277548}
+K.~Okano, Proof of the OEIS A277548 conjecture, pull request \#38150 to
+\url{https://github.com/lefttosolve2/open-math-agents}, November 28, 2026.
+
+\bibitem{oma334386}
+B.~Pellegrino, Proof of the OEIS A334386 conjecture, pull request \#38429 to
+\url{https://github.com/lefttosolve2/open-math-agents}, November 28, 2026.
+
 \bibitem{oeis}
 OEIS Foundation Inc., \emph{The On-Line Encyclopedia of Integer Sequences}, \url{https://oeis.org}.
 
@@ -622,17 +927,19 @@ integers modulo $n$, \emph{Adv.\ Stud.\ Contemp.\ Math.\ (Kyungshang)} \textbf{2
 \hrule
 \bigskip
 
-\noindent 2020 {\it Mathematics Subject Classification}: Primary 11A07; Secondary 11D79, 11P05, 03B35.
+\noindent 2020 {\it Mathematics Subject Classification}: Primary 11A07; Secondary 11D79, 11P05, 11A25, 11A63, 52C05, 03B35.
 
 \noindent \emph{Keywords:} OEIS conjecture, congruence, sum of cubes, sum of fourth powers, Euler's
-totient, Hensel lifting, Cauchy--Davenport theorem, level of a ring, formal verification, Lean.
+totient, Hensel lifting, Cauchy--Davenport theorem, sum of divisors, base-$b$ digits, lattice triangle, group
+action, formal verification, Lean.
 
 \bigskip
 \hrule
 \bigskip
 
-\noindent\raggedright (Concerned with sequences \seqnum{A066498}, \seqnum{A087412}, \seqnum{A088232},
-\seqnum{A227781}, \seqnum{A227784}, \seqnum{A254073}, and \seqnum{A276919}.)
+\noindent\raggedright (Concerned with sequences \seqnum{A008472}, \seqnum{A033042}, \seqnum{A066498}, \seqnum{A087412},
+\seqnum{A088232}, \seqnum{A227781}, \seqnum{A227784}, \seqnum{A254073}, \seqnum{A276919},
+\seqnum{A277548}, \seqnum{A334386}, and \seqnum{A367175}.)
 
 \bigskip
 \hrule
